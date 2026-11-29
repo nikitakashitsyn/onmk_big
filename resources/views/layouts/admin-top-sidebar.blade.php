@@ -236,5 +236,6 @@
 <script>
     @stack('javascript')
 </script>
+@include('layouts.accessibility')
 </body>
 </html>
