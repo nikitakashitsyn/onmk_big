@@ -85,8 +85,8 @@ use App\Models\Test;
                         @if(isset($model->data['question']['type']) && in_array($model->data['question']['type'],['image','text_with_image']))
                             @if(isset($model->data['question']['image']))
                                 <div class="col-md-12">
-                                    <img src="{{$model->data['question']['image']}}" alt="" class="img-thumbnail"
-                                         style="max-width: 30%">
+                                    <img src="{{$model->data['question']['image']}}" alt="" class="img-thumbnail zoomable-image"
+                                         style="max-width: 30%; cursor: pointer;">
                                 </div>
                             @endif
                         @endif
@@ -129,48 +129,44 @@ use App\Models\Test;
                                 @if(isset($answers))
                                     @foreach($answers as $i=>$answer)
                                         @if(isset($answer['image']))
-                                            <div class="col-sm-4 py-4">
-                                                <div class="card h-100">
-                                                    <div class="card-body">
-                                                        <p class="card-text">
+                                            <div class="col-sm-4" style="margin-bottom: 16px;">
+                                                <div class="card h-100" style="min-height: 60px;">
+                                                    <div class="card-body d-flex flex-column justify-content-between">
+                                                        <p class="card-text text-center">
                                                             <img src="{{$answer['image']}}" alt=""
-                                                                 class="img-thumbnail">
+                                                                 class="img-thumbnail zoomable-image" style="cursor: pointer;">
+                                                        </p>
+                                                        <div class="text-center mt-2">
                                                             @if(isset($model->data['question']['multiple']) && $model->data['question']['multiple'] == "1")
                                                                 <input type="checkbox" id="customRadio{{$i}}"
                                                                        value="{{$answer['text'] ?? $answer['image']}}"
-                                                                       style="position: absolute;bottom:20px;left:20px"
                                                                        name="answer[]">
                                                             @else
                                                                 <input type="radio" id="customRadio{{$i}}"
                                                                        value="{{$answer['text'] ?? $answer['image']}}"
-                                                                       style="position: absolute;bottom:20px;left:20px"
                                                                        name="answer">
                                                             @endif
-                                                        </p>
+                                                        </div>
                                                     </div>
                                                 </div>
                                             </div>
                                         @else
-                                            <div class="col-sm-12 py-4">
-                                                <div class="card h-100">
-                                                    <div class="card-body">
-                                                        <p class="card-text">
-                                                            @if(isset($model->data['question']['multiple']) && $model->data['question']['multiple'] == "1")
-                                                                <input class="custom-control-input" type="checkbox"
-                                                                       id="customRadio{{$i}}"
-                                                                       value="{{$answer['text']}}"
-                                                                       style=""
-                                                                       name="answer[]">
-                                                            @else
-                                                                <input class="custom-control-input" type="radio"
-                                                                       id="customRadio{{$i}}"
-                                                                       value="{{$answer['text']}}"
-                                                                       style=""
-                                                                       name="answer">
-                                                            @endif
-                                                            <label for="customRadio{{$i}}"
-                                                                   class="custom-control-label ml-3">{{$answer['text']}}</label>
-                                                        </p>
+                                            <div class="col-sm-12" style="margin-bottom: 16px;">
+                                                <div class="card" style="min-height: 60px;">
+                                                    <div class="card-body d-flex align-items-center py-2">
+                                                        @if(isset($model->data['question']['multiple']) && $model->data['question']['multiple'] == "1")
+                                                            <input class="custom-control-input" type="checkbox"
+                                                                   id="customRadio{{$i}}"
+                                                                   value="{{$answer['text']}}"
+                                                                   name="answer[]">
+                                                        @else
+                                                            <input class="custom-control-input" type="radio"
+                                                                   id="customRadio{{$i}}"
+                                                                   value="{{$answer['text']}}"
+                                                                   name="answer">
+                                                        @endif
+                                                        <label for="customRadio{{$i}}"
+                                                               class="custom-control-label ml-3 mb-0" style="cursor: pointer; width: 100%;">{{$answer['text']}}</label>
                                                     </div>
                                                 </div>
                                             </div>
@@ -193,11 +189,6 @@ use App\Models\Test;
         </div>
     @endif
     {{ Form::submit('Дальше', array('class' => 'btn btn-success')) }}
-
-
-
-
-
 
     {{ Form::close() }}
 
@@ -274,11 +265,6 @@ use App\Models\Test;
                         return;
                     }
 
-                    // A DOM <audio>/<video> (e.g. mediaelementplayer) started playing.
-                    // Stop the TestAudioController's own Audio() if it was active,
-                    // but do NOT call _pauseOtherDomMedia here — it would fight with
-                    // mediaelementplayer's internal seek→pause→play cycle and prevent
-                    // seeking in other DOM players.
                     if (self.currentAudio && target !== self.currentAudio) {
                         self.stop();
                     }
@@ -354,7 +340,6 @@ use App\Models\Test;
                         try {
                             media.pause();
                         } catch (e) {
-                            // Ignore pause errors on uninitialized media elements
                         }
                     }
                 }
@@ -385,14 +370,12 @@ use App\Models\Test;
                     try {
                         audio.pause();
                     } catch (e) {
-                        // Ignore pause errors
                     }
                     try {
                         if (typeof audio.readyState !== 'number' || audio.readyState > 0) {
                             audio.currentTime = 0;
                         }
                     } catch (e) {
-                        // Ignore InvalidStateError when metadata is not loaded yet
                     }
                 }
 
