@@ -38,7 +38,7 @@ use App\Models\Test
                 <div class="form-group">
 
                     @if(isset($model->data['question']['image']))
-                        <img class="img-thumbnail" src="{{$model->data['question']['image']}}" alt="">
+                        <img class="img-thumbnail zoomable-image" src="{{$model->data['question']['image']}}" alt="" style="cursor: pointer;">
                     @endif
 
                     <div class="upload-file text-center pt-1">
@@ -75,5 +75,3 @@ use App\Models\Test
 {{ Form::submit('Save', array('class' => 'btn btn-primary')) }}
 
 {{ Form::close() }}
-
-
