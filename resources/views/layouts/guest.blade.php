@@ -21,5 +21,6 @@
             {{ $slot }}
         </div>
         @include('layouts.accessibility')
+        @include('layouts.lightbox')
     </body>
 </html>
