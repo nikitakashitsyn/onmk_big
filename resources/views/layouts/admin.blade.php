@@ -175,5 +175,6 @@
     @stack('javascript')
 </script>
 @livewireScripts
+@include('layouts.accessibility')
 </body>
 </html>

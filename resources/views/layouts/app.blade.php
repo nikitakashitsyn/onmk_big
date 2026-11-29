@@ -84,5 +84,6 @@
             @yield('content')
         </main>
     </div>
+    @include('layouts.accessibility')
 </body>
 </html>
