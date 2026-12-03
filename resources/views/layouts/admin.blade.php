@@ -13,6 +13,23 @@
     <!-- Theme style -->
     <link rel="stylesheet" href="/css/adminlte.min.css">
     @livewireStyles
+    <script>
+        (function () {
+            try {
+                var root = document.documentElement;
+                var scale = localStorage.getItem('onmk_a11y_font_scale');
+                if (scale !== '100' && scale !== '125' && scale !== '150') {
+                    scale = '100';
+                }
+                root.classList.remove('a11y-font-100', 'a11y-font-125', 'a11y-font-150');
+                root.classList.add('a11y-font-' + scale);
+                if (localStorage.getItem('onmk_a11y_high_contrast') === '1') {
+                    root.classList.add('a11y-high-contrast');
+                }
+            } catch (e) {}
+        })();
+    </script>
+    <link rel="stylesheet" href="{{ asset('css/accessibility.css') }}">
 </head>
 <body class="hold-transition sidebar-mini">
 <div class="wrapper">
@@ -175,5 +192,7 @@
     @stack('javascript')
 </script>
 @livewireScripts
+@include('layouts.accessibility')
+<script src="{{ asset('js/accessibility.js') }}" defer></script>
 </body>
 </html>
