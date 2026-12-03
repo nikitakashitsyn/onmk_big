@@ -1,0 +1,404 @@
+/* ==========================================================================
+   ONMK Test Answer Cards (Accessible Hit Areas, Custom Indicators, High Contrast)
+   ========================================================================== */
+
+.test-answers-grid {
+    margin-bottom: -16px;
+}
+
+.test-answer-col {
+    margin-bottom: 16px;
+}
+
+/* Base Answer Card */
+.test-answer-card {
+    position: relative;
+    min-height: 60px;
+    height: auto;
+    margin-bottom: 0;
+    background-color: #ffffff;
+    border: 2px solid #ced4da;
+    border-radius: 8px;
+    box-shadow: none;
+    transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+/* Accessible Visually-Hidden Native Input */
+.test-answer-input {
+    position: absolute;
+    left: 16px;
+    top: 50%;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+    opacity: 0;
+}
+
+.test-answer-input:focus,
+.test-answer-input:focus-visible,
+html.a11y-high-contrast .test-answer-input:focus,
+html.a11y-high-contrast .test-answer-input:focus-visible {
+    outline: none !important;
+}
+
+/* Keyboard Focus Ring Around Whole Card */
+.test-answer-card:has(.test-answer-input:focus-visible),
+.test-answer-card.is-focus-visible {
+    outline: 3px solid #004085;
+    outline-offset: 2px;
+}
+
+/* Custom 24x24 Visual Indicator (Radio Circle / Checkbox Square) */
+.test-answer-indicator {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    min-width: 24px;
+    min-height: 24px;
+    flex-shrink: 0;
+    background-color: #ffffff;
+    border: 2px solid #6c757d;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.test-answer-input[type="radio"] + label .test-answer-indicator {
+    border-radius: 50%;
+}
+
+.test-answer-input[type="radio"] + label .test-answer-indicator::after {
+    content: "";
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background-color: #ffffff;
+    transform: scale(0);
+    transition: transform 0.12s ease;
+}
+
+.test-answer-input[type="checkbox"] + label .test-answer-indicator {
+    border-radius: 6px;
+}
+
+.test-answer-input[type="checkbox"] + label .test-answer-indicator::after {
+    content: "";
+    width: 7px;
+    height: 12px;
+    border: solid #ffffff;
+    border-width: 0 2.5px 2.5px 0;
+    margin-top: -2px;
+    transform: rotate(45deg) scale(0);
+    transition: transform 0.12s ease;
+}
+
+.test-answer-input[type="radio"]:checked + label .test-answer-indicator,
+.test-answer-input[type="checkbox"]:checked + label .test-answer-indicator {
+    background-color: #004085;
+    border-color: #004085;
+}
+
+.test-answer-input[type="radio"]:checked + label .test-answer-indicator::after {
+    transform: scale(1);
+}
+
+.test-answer-input[type="checkbox"]:checked + label .test-answer-indicator::after {
+    transform: rotate(45deg) scale(1);
+}
+
+/* ==========================================================================
+   1. Text Answer Cards (Full-Card Hit Area)
+   ========================================================================== */
+.test-answer-card--text .test-answer-label {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    min-height: 60px;
+    padding: 12px 18px;
+    margin: 0;
+    cursor: pointer;
+    font-weight: 500;
+    line-height: 1.45;
+    color: #212529;
+    background-color: transparent;
+    border-radius: 6px;
+    user-select: none;
+}
+
+.test-answer-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: break-word;
+    word-wrap: break-word;
+    white-space: normal;
+}
+
+.test-answer-card--text:hover {
+    border-color: #004085;
+    background-color: #f4f8ff;
+}
+
+.test-answer-card--text:hover .test-answer-indicator {
+    border-color: #004085;
+}
+
+.test-answer-card--text.is-selected,
+.test-answer-card--text:has(.test-answer-input:checked) {
+    border-color: #004085;
+    background-color: #e7f1ff;
+}
+
+.test-answer-card--text.is-selected .test-answer-text,
+.test-answer-card--text .test-answer-input:checked + .test-answer-label .test-answer-text {
+    font-weight: 600;
+    color: #002752;
+}
+
+/* ==========================================================================
+   2. Image Answer Cards (Media Area + Full-Width Bottom Selection Bar)
+   ========================================================================== */
+.test-answer-card--image {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.test-answer-media {
+    flex: 1 1 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    cursor: pointer;
+    background-color: #ffffff;
+    border-radius: 6px 6px 0 0;
+}
+
+.test-answer-img {
+    display: block;
+    max-height: 220px;
+    width: auto;
+    max-width: 100%;
+    object-fit: contain;
+}
+
+.test-answer-action {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 56px;
+    margin: 0;
+    padding: 12px 16px;
+    cursor: pointer;
+    font-weight: 600;
+    line-height: 1.35;
+    color: #212529;
+    background-color: #f8f9fa;
+    border-top: 2px solid #dee2e6;
+    border-radius: 0 0 6px 6px;
+    user-select: none;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.test-answer-action-text {
+    min-width: 0;
+    overflow-wrap: break-word;
+    word-wrap: break-word;
+    white-space: normal;
+    text-align: center;
+}
+
+.test-answer-card--image:hover {
+    border-color: #004085;
+}
+
+.test-answer-card--image:hover .test-answer-action {
+    background-color: #e9f2ff;
+    border-top-color: #004085;
+    color: #004085;
+}
+
+.test-answer-card--image:hover .test-answer-indicator {
+    border-color: #004085;
+}
+
+.test-answer-card--image.is-selected,
+.test-answer-card--image:has(.test-answer-input:checked) {
+    border-color: #004085;
+}
+
+.test-answer-card--image.is-selected .test-answer-action,
+.test-answer-card--image .test-answer-input:checked + .test-answer-action {
+    background-color: #004085;
+    border-top-color: #004085;
+    color: #ffffff;
+}
+
+.test-answer-card--image.is-selected .test-answer-action-text,
+.test-answer-card--image .test-answer-input:checked + .test-answer-action .test-answer-action-text {
+    color: #ffffff;
+}
+
+.test-answer-card--image.is-selected .test-answer-indicator,
+.test-answer-card--image .test-answer-input:checked + .test-answer-action .test-answer-indicator {
+    background-color: #ffffff;
+    border-color: #ffffff;
+}
+
+.test-answer-card--image .test-answer-input[type="radio"]:checked + .test-answer-action .test-answer-indicator::after {
+    background-color: #004085;
+}
+
+.test-answer-card--image .test-answer-input[type="checkbox"]:checked + .test-answer-action .test-answer-indicator::after {
+    border-color: #004085;
+}
+
+/* ==========================================================================
+   3. Accessibility Toolbar Compatibility (125% / 150% Font Scale + High Contrast)
+   ========================================================================== */
+html.a11y-font-125 .test-answer-card,
+html.a11y-font-150 .test-answer-card {
+    min-height: 60px;
+    height: auto;
+}
+
+html.a11y-font-125 .test-answer-card--image.h-100,
+html.a11y-font-150 .test-answer-card--image.h-100 {
+    height: 100%;
+}
+
+html.a11y-font-125 .test-answer-text,
+html.a11y-font-150 .test-answer-text,
+html.a11y-font-125 .test-answer-action-text,
+html.a11y-font-150 .test-answer-action-text {
+    overflow-wrap: break-word;
+    word-wrap: break-word;
+    white-space: normal;
+}
+
+html.a11y-font-125 .test-answer-indicator,
+html.a11y-font-150 .test-answer-indicator {
+    width: 24px;
+    height: 24px;
+    min-width: 24px;
+    min-height: 24px;
+    flex-shrink: 0;
+}
+
+/* High Contrast Mode */
+html.a11y-high-contrast .test-answer-card {
+    background-color: #ffffff !important;
+    border: 2px solid #000000 !important;
+    box-shadow: none !important;
+}
+
+html.a11y-high-contrast .test-answer-media {
+    background-color: #ffffff !important;
+}
+
+html.a11y-high-contrast .test-answer-card--text .test-answer-label,
+html.a11y-high-contrast .test-answer-card--image .test-answer-action {
+    background-color: #ffffff !important;
+    color: #000000 !important;
+}
+
+html.a11y-high-contrast .test-answer-card--image .test-answer-action {
+    border-top: 2px solid #000000 !important;
+}
+
+html.a11y-high-contrast .test-answer-text,
+html.a11y-high-contrast .test-answer-action-text {
+    color: #000000 !important;
+}
+
+html.a11y-high-contrast .test-answer-indicator {
+    background-color: #ffffff !important;
+    border: 2px solid #000000 !important;
+}
+
+html.a11y-high-contrast .test-answer-img {
+    filter: none !important;
+    -webkit-filter: none !important;
+    opacity: 1 !important;
+    border: 2px solid #000000 !important;
+    background-color: #ffffff !important;
+}
+
+/* Hover in High Contrast */
+html.a11y-high-contrast .test-answer-card--text:hover,
+html.a11y-high-contrast .test-answer-card--image:hover {
+    border-color: #004085 !important;
+}
+
+html.a11y-high-contrast .test-answer-card--text:hover .test-answer-label,
+html.a11y-high-contrast .test-answer-card--image:hover .test-answer-action {
+    background-color: #004085 !important;
+    border-top-color: #004085 !important;
+    color: #ffffff !important;
+}
+
+html.a11y-high-contrast .test-answer-card--text:hover .test-answer-text,
+html.a11y-high-contrast .test-answer-card--image:hover .test-answer-action-text {
+    color: #ffffff !important;
+}
+
+html.a11y-high-contrast .test-answer-card--text:hover .test-answer-indicator,
+html.a11y-high-contrast .test-answer-card--image:hover .test-answer-indicator {
+    background-color: #ffffff !important;
+    border-color: #ffffff !important;
+}
+
+/* Selected State in High Contrast */
+html.a11y-high-contrast .test-answer-card.is-selected,
+html.a11y-high-contrast .test-answer-card:has(.test-answer-input:checked) {
+    border: 3px solid #004085 !important;
+}
+
+html.a11y-high-contrast .test-answer-card--text.is-selected,
+html.a11y-high-contrast .test-answer-card--text:has(.test-answer-input:checked),
+html.a11y-high-contrast .test-answer-card--text.is-selected .test-answer-label,
+html.a11y-high-contrast .test-answer-card--text .test-answer-input:checked + .test-answer-label,
+html.a11y-high-contrast .test-answer-card--image.is-selected .test-answer-action,
+html.a11y-high-contrast .test-answer-card--image .test-answer-input:checked + .test-answer-action {
+    background-color: #004085 !important;
+    border-top-color: #004085 !important;
+    color: #ffffff !important;
+}
+
+html.a11y-high-contrast .test-answer-card--text.is-selected .test-answer-text,
+html.a11y-high-contrast .test-answer-card--text .test-answer-input:checked + .test-answer-label .test-answer-text,
+html.a11y-high-contrast .test-answer-card--image.is-selected .test-answer-action-text,
+html.a11y-high-contrast .test-answer-card--image .test-answer-input:checked + .test-answer-action .test-answer-action-text {
+    color: #ffffff !important;
+}
+
+html.a11y-high-contrast .test-answer-card.is-selected .test-answer-indicator,
+html.a11y-high-contrast .test-answer-input:checked + label .test-answer-indicator {
+    background-color: #ffffff !important;
+    border-color: #ffffff !important;
+}
+
+html.a11y-high-contrast .test-answer-input[type="radio"]:checked + label .test-answer-indicator::after {
+    background-color: #004085 !important;
+}
+
+html.a11y-high-contrast .test-answer-input[type="checkbox"]:checked + label .test-answer-indicator::after {
+    border-color: #004085 !important;
+}
+
+/* Keyboard Focus Ring in High Contrast */
+html.a11y-high-contrast .test-answer-card:has(.test-answer-input:focus-visible),
+html.a11y-high-contrast .test-answer-card.is-focus-visible {
+    outline: 3px solid #004085 !important;
+    outline-offset: 2px !important;
+}

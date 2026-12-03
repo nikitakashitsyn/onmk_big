@@ -10,6 +10,14 @@ use App\Models\Test;
     Проверка теста
 @endsection
 
+@push('styles')
+    <link rel="stylesheet" href="{{ asset('css/test-cards.css') }}">
+@endpush
+
+@push('scripts')
+    <script src="{{ asset('js/test-cards.js') }}" defer></script>
+@endpush
+
 @section("content")
 
     @if($result)
@@ -126,55 +134,62 @@ use App\Models\Test;
 
                     <div class="form-group">
                         @if($model->type === Test::TYPE_CHOICE)
-                            <div class="row">
+                            <div class="row test-answers-grid">
                                 @if(isset($answers))
                                     @foreach($answers as $i=>$answer)
                                         @if(isset($answer['image']))
-                                            <div class="col-sm-4 py-4">
-                                                <div class="card h-100">
-                                                    <div class="card-body">
-                                                        <p class="card-text">
-                                                            <img src="{{$answer['image']}}" alt=""
-                                                                 class="img-thumbnail zoomable-image"
-                                                                 data-lightbox="stimulus" tabindex="0" role="button"
-                                                                 aria-label="Увеличить изображение">
-                                                            @if(isset($model->data['question']['multiple']) && $model->data['question']['multiple'] == "1")
-                                                                <input type="checkbox" id="customRadio{{$i}}"
-                                                                       value="{{$answer['text'] ?? $answer['image']}}"
-                                                                       style="position: absolute;bottom:20px;left:20px"
-                                                                       name="answer[]">
-                                                            @else
-                                                                <input type="radio" id="customRadio{{$i}}"
-                                                                       value="{{$answer['text'] ?? $answer['image']}}"
-                                                                       style="position: absolute;bottom:20px;left:20px"
-                                                                       name="answer">
-                                                            @endif
-                                                        </p>
+                                            @php
+                                                $answerText = trim((string) ($answer['text'] ?? ''));
+                                                $hasAnswerText = $answerText !== '';
+                                            @endphp
+                                            <div class="col-12 col-sm-6 col-md-4 test-answer-col">
+                                                <div class="card h-100 test-answer-card test-answer-card--image">
+                                                    <div class="test-answer-media">
+                                                        <img src="{{$answer['image']}}" alt=""
+                                                             class="img-thumbnail zoomable-image test-answer-img"
+                                                             data-lightbox="stimulus" tabindex="0" role="button"
+                                                             aria-label="Увеличить изображение">
                                                     </div>
+                                                    @if(isset($model->data['question']['multiple']) && $model->data['question']['multiple'] == "1")
+                                                        <input class="test-answer-input" type="checkbox"
+                                                               id="customRadio{{$i}}"
+                                                               value="{{$answer['text'] ?? $answer['image']}}"
+                                                               name="answer[]">
+                                                    @else
+                                                        <input class="test-answer-input" type="radio"
+                                                               id="customRadio{{$i}}"
+                                                               value="{{$answer['text'] ?? $answer['image']}}"
+                                                               name="answer">
+                                                    @endif
+                                                    <label for="customRadio{{$i}}"
+                                                           class="test-answer-action"
+                                                           @if(!$hasAnswerText)
+                                                               data-default-label="Выбрать"
+                                                               data-selected-label="Выбрано"
+                                                           @endif>
+                                                        <span class="test-answer-indicator" aria-hidden="true"></span>
+                                                        <span class="test-answer-action-text">{{ $hasAnswerText ? $answer['text'] : 'Выбрать' }}</span>
+                                                    </label>
                                                 </div>
                                             </div>
                                         @else
-                                            <div class="col-sm-12 py-4">
-                                                <div class="card h-100">
-                                                    <div class="card-body">
-                                                        <p class="card-text">
-                                                            @if(isset($model->data['question']['multiple']) && $model->data['question']['multiple'] == "1")
-                                                                <input class="custom-control-input" type="checkbox"
-                                                                       id="customRadio{{$i}}"
-                                                                       value="{{$answer['text']}}"
-                                                                       style=""
-                                                                       name="answer[]">
-                                                            @else
-                                                                <input class="custom-control-input" type="radio"
-                                                                       id="customRadio{{$i}}"
-                                                                       value="{{$answer['text']}}"
-                                                                       style=""
-                                                                       name="answer">
-                                                            @endif
-                                                            <label for="customRadio{{$i}}"
-                                                                   class="custom-control-label ml-3">{{$answer['text']}}</label>
-                                                        </p>
-                                                    </div>
+                                            <div class="col-sm-12 test-answer-col">
+                                                <div class="card test-answer-card test-answer-card--text">
+                                                    @if(isset($model->data['question']['multiple']) && $model->data['question']['multiple'] == "1")
+                                                        <input class="test-answer-input" type="checkbox"
+                                                               id="customRadio{{$i}}"
+                                                               value="{{$answer['text']}}"
+                                                               name="answer[]">
+                                                    @else
+                                                        <input class="test-answer-input" type="radio"
+                                                               id="customRadio{{$i}}"
+                                                               value="{{$answer['text']}}"
+                                                               name="answer">
+                                                    @endif
+                                                    <label for="customRadio{{$i}}" class="test-answer-label">
+                                                        <span class="test-answer-indicator" aria-hidden="true"></span>
+                                                        <span class="test-answer-text">{{$answer['text']}}</span>
+                                                    </label>
                                                 </div>
                                             </div>
                                         @endif
