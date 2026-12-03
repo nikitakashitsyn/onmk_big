@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="/plugins/fontawesome-free/css/all.min.css">
     <!-- Theme style -->
     <link rel="stylesheet" href="/css/adminlte.min.css">
-
+    @include('layouts.accessibility-head')
     <style>
         .register-choose-page {
             min-height: 100vh;
@@ -182,5 +182,6 @@
 <script src="/plugins/bootstrap/js/bootstrap.bundle.min.js"></script>
 <!-- AdminLTE App -->
 <script src="/js/adminlte.min.js"></script>
+@include('layouts.accessibility')
 </body>
 </html>

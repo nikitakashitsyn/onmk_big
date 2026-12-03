@@ -14,6 +14,7 @@
     <link rel="stylesheet" href="/js/plugins/icheck-bootstrap/icheck-bootstrap.min.css">
     <!-- Theme style -->
     <link rel="stylesheet" href="/css/adminlte.min.css">
+    @include('layouts.accessibility-head')
 </head>
 <body class="hold-transition login-page">
 <div class="login-box">
@@ -96,5 +97,6 @@
 <script src="/js/plugins/bootstrap/js/bootstrap.bundle.min.js"></script>
 <!-- AdminLTE App -->
 <script src="/js/adminlte.min.js"></script>
+@include('layouts.accessibility')
 </body>
 </html>
