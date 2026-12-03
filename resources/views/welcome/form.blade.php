@@ -178,14 +178,45 @@
 
         @php
             $caregiverData = $caregiver ?? (Auth::user() ? Auth::user()->getCaregiver() : []);
+            $hasSavedOrOldCaregiver = collect(['name', 'relation', 'phone', 'email'])->contains(function ($field) use ($caregiverData) {
+                $val = old("caregiver.$field", $caregiverData[$field] ?? null);
+                return is_scalar($val) && trim((string) $val) !== '';
+            });
+            $hasCaregiverErrors = $errors->has('caregiver')
+                || $errors->has('caregiver.name')
+                || $errors->has('caregiver.relation')
+                || $errors->has('caregiver.phone')
+                || $errors->has('caregiver.email');
+
+            if (session()->hasOldInput('has_caregiver')) {
+                $isCaregiverOpen = (string) old('has_caregiver') === '1' || $hasCaregiverErrors;
+            } else {
+                $isCaregiverOpen = $hasSavedOrOldCaregiver || $hasCaregiverErrors || $howValue === 'родственником/помощником';
+            }
         @endphp
-        <div class="card">
+        <div class="card card-info card-outline" id="caregiver-card">
             <div class="card-header">
-                <h3 class="card-title">Данные ухаживающего лица (необязательно)</h3>
+                <input type="hidden" name="has_caregiver" value="0">
+                <div class="form-check mb-0 d-flex align-items-center">
+                    <input type="checkbox"
+                           class="form-check-input mt-0"
+                           id="has_caregiver"
+                           name="has_caregiver"
+                           value="1"
+                           style="width: 1.15rem; height: 1.15rem; cursor: pointer; position: static;"
+                           aria-controls="caregiver-fields-block"
+                           aria-expanded="{{ $isCaregiverOpen ? 'true' : 'false' }}"
+                           @if($isCaregiverOpen) checked @endif>
+                    <label class="form-check-label font-weight-bold ml-2 mb-0"
+                           for="has_caregiver"
+                           style="cursor: pointer; font-size: 1.05rem;">
+                        Регистрацию помогает проходить родственник / опекун
+                    </label>
+                </div>
             </div>
-            <div class="card-body">
+            <div class="card-body @if(!$isCaregiverOpen) d-none @endif" id="caregiver-fields-block">
                 <p class="text-muted mb-3">
-                    Заполните при необходимости, если пациент занимается с помощью родственника или специалиста по уходу.
+                    Заполните контактные данные родственника, опекуна или специалиста по уходу для связи с лечащим врачом.
                 </p>
 
                 <div class="row">
@@ -196,9 +227,10 @@
                                    id="caregiver_name"
                                    name="caregiver[name]"
                                    maxlength="255"
-                                   class="form-control @error('caregiver.name') is-invalid @enderror"
+                                   class="form-control js-caregiver-input @error('caregiver.name') is-invalid @enderror"
                                    value="{{ old('caregiver.name', $caregiverData['name'] ?? '') }}"
-                                   placeholder="Например: Иванова Анна Сергеевна">
+                                   placeholder="Например: Иванова Анна Сергеевна"
+                                   @if(!$isCaregiverOpen) disabled @endif>
                             @error('caregiver.name')
                                 <span class="invalid-feedback" role="alert">
                                     <strong>{{ $message }}</strong>
@@ -214,9 +246,10 @@
                                    id="caregiver_relation"
                                    name="caregiver[relation]"
                                    maxlength="100"
-                                   class="form-control @error('caregiver.relation') is-invalid @enderror"
+                                   class="form-control js-caregiver-input @error('caregiver.relation') is-invalid @enderror"
                                    value="{{ old('caregiver.relation', $caregiverData['relation'] ?? '') }}"
-                                   placeholder="Например: Супруг(а), Дочь, Сын, Сиделка">
+                                   placeholder="Например: Супруг(а), Дочь, Сын, Сиделка"
+                                   @if(!$isCaregiverOpen) disabled @endif>
                             @error('caregiver.relation')
                                 <span class="invalid-feedback" role="alert">
                                     <strong>{{ $message }}</strong>
@@ -232,9 +265,10 @@
                                    id="caregiver_phone"
                                    name="caregiver[phone]"
                                    maxlength="50"
-                                   class="form-control @error('caregiver.phone') is-invalid @enderror"
+                                   class="form-control js-caregiver-input @error('caregiver.phone') is-invalid @enderror"
                                    value="{{ old('caregiver.phone', $caregiverData['phone'] ?? '') }}"
-                                   placeholder="Например: +7 (999) 123-45-67">
+                                   placeholder="Например: +7 (999) 123-45-67"
+                                   @if(!$isCaregiverOpen) disabled @endif>
                             @error('caregiver.phone')
                                 <span class="invalid-feedback" role="alert">
                                     <strong>{{ $message }}</strong>
@@ -250,9 +284,10 @@
                                    id="caregiver_email"
                                    name="caregiver[email]"
                                    maxlength="255"
-                                   class="form-control @error('caregiver.email') is-invalid @enderror"
+                                   class="form-control js-caregiver-input @error('caregiver.email') is-invalid @enderror"
                                    value="{{ old('caregiver.email', $caregiverData['email'] ?? '') }}"
-                                   placeholder="Например: caregiver@example.com">
+                                   placeholder="Например: caregiver@example.com"
+                                   @if(!$isCaregiverOpen) disabled @endif>
                             @error('caregiver.email')
                                 <span class="invalid-feedback" role="alert">
                                     <strong>{{ $message }}</strong>
@@ -269,3 +304,49 @@
         </p>
     </form>
 @endsection
+
+@push('javascript')
+    ;(function (document) {
+        'use strict';
+
+        function initCaregiverBlock() {
+            var toggle = document.getElementById('has_caregiver');
+            var block = document.getElementById('caregiver-fields-block');
+            var howSelect = document.getElementById('profile_how');
+            var inputs = document.querySelectorAll('.js-caregiver-input');
+
+            if (!toggle || !block) {
+                return;
+            }
+
+            function syncCaregiverVisibility(isOpen) {
+                block.classList.toggle('d-none', !isOpen);
+                toggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+                inputs.forEach(function (input) {
+                    input.disabled = !isOpen;
+                });
+            }
+
+            toggle.addEventListener('change', function () {
+                syncCaregiverVisibility(toggle.checked);
+            });
+
+            if (howSelect) {
+                howSelect.addEventListener('change', function () {
+                    if (howSelect.value === 'родственником/помощником' && !toggle.checked) {
+                        toggle.checked = true;
+                        syncCaregiverVisibility(true);
+                    }
+                });
+            }
+
+            syncCaregiverVisibility(toggle.checked);
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initCaregiverBlock);
+        } else {
+            initCaregiverBlock();
+        }
+    })(document);
+@endpush

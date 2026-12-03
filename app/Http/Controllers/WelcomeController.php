@@ -55,24 +55,41 @@ class WelcomeController extends Controller
             return $redirect;
         }
 
-        // Normalize whitespace-only caregiver fields to null even if invoked outside HTTP middleware.
-        $rawCaregiver = $request->input('caregiver');
-        if (is_array($rawCaregiver)) {
-            $normalizedCaregiver = [];
-            foreach ($rawCaregiver as $key => $val) {
-                if (is_string($val)) {
-                    $trimmed = trim($val);
-                    $normalizedCaregiver[$key] = $trimmed === '' ? null : $trimmed;
-                } else {
-                    $normalizedCaregiver[$key] = $val;
+        $hasCaregiverToggle = $request->has('has_caregiver');
+        $isCaregiverEnabled = !$hasCaregiverToggle || $request->boolean('has_caregiver');
+
+        if (!$isCaregiverEnabled) {
+            $request->merge([
+                'caregiver' => [
+                    'name' => null,
+                    'relation' => null,
+                    'phone' => null,
+                    'email' => null,
+                ],
+            ]);
+        } else {
+            // Normalize whitespace-only caregiver fields to null even if invoked outside HTTP middleware.
+            $rawCaregiver = $request->input('caregiver');
+            if (is_array($rawCaregiver)) {
+                $normalizedCaregiver = [];
+                foreach ($rawCaregiver as $key => $val) {
+                    if (is_string($val)) {
+                        $trimmed = trim($val);
+                        $normalizedCaregiver[$key] = $trimmed === '' ? null : $trimmed;
+                    } else {
+                        $normalizedCaregiver[$key] = $val;
+                    }
                 }
+                $request->merge(['caregiver' => $normalizedCaregiver]);
             }
-            $request->merge(['caregiver' => $normalizedCaregiver]);
         }
 
         $validated = $request->validate(
             array_merge(
-                ['profile' => ['nullable', 'array']],
+                [
+                    'profile' => ['nullable', 'array'],
+                    'has_caregiver' => ['nullable', 'boolean'],
+                ],
                 User::caregiverValidationRules()
             ),
             array_merge(
