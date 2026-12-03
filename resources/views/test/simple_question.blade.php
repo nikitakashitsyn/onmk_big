@@ -22,7 +22,8 @@ use App\Models\Test
                     <div class="form-group">
 
                         @if(isset($model->data['answers'][$i]['image']))
-                            <img src="{{$model->data['answers'][$i]['image']}}" alt="" class="img-thumbnail">
+                            <img src="{{$model->data['answers'][$i]['image']}}" alt="" class="img-thumbnail zoomable-image"
+                                 data-lightbox="stimulus" tabindex="0" role="button" aria-label="Увеличить изображение">
                             <input type="hidden" name="data[answers][{{$i}}][image]" value="{{$model->data['answers'][$i]['image']}}">
                         @endif
 

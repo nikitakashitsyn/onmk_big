@@ -32,6 +32,7 @@
         })();
     </script>
     <link rel="stylesheet" href="{{ asset('css/accessibility.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/lightbox.css') }}">
 
 </head>
 <body class="hold-transition sidebar-collapse layout-top-nav">
@@ -254,6 +255,8 @@
     @stack('javascript')
 </script>
 @include('layouts.accessibility')
+@include('layouts.lightbox')
 <script src="{{ asset('js/accessibility.js') }}" defer></script>
+<script src="{{ asset('js/lightbox.js') }}" defer></script>
 </body>
 </html>

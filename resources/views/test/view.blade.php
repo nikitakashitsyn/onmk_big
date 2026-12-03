@@ -85,7 +85,8 @@ use App\Models\Test;
                         @if(isset($model->data['question']['type']) && in_array($model->data['question']['type'],['image','text_with_image']))
                             @if(isset($model->data['question']['image']))
                                 <div class="col-md-12">
-                                    <img src="{{$model->data['question']['image']}}" alt="" class="img-thumbnail"
+                                    <img src="{{$model->data['question']['image']}}" alt="" class="img-thumbnail zoomable-image"
+                                         data-lightbox="stimulus" tabindex="0" role="button" aria-label="Увеличить изображение"
                                          style="max-width: 30%">
                                 </div>
                             @endif
@@ -134,7 +135,9 @@ use App\Models\Test;
                                                     <div class="card-body">
                                                         <p class="card-text">
                                                             <img src="{{$answer['image']}}" alt=""
-                                                                 class="img-thumbnail">
+                                                                 class="img-thumbnail zoomable-image"
+                                                                 data-lightbox="stimulus" tabindex="0" role="button"
+                                                                 aria-label="Увеличить изображение">
                                                             @if(isset($model->data['question']['multiple']) && $model->data['question']['multiple'] == "1")
                                                                 <input type="checkbox" id="customRadio{{$i}}"
                                                                        value="{{$answer['text'] ?? $answer['image']}}"

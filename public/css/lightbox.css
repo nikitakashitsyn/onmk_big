@@ -1,0 +1,348 @@
+/* ==========================================================================
+   ONMK Stimulus Image Lightbox (Isolated px Sizing + High Contrast Support)
+   ========================================================================== */
+
+/* Trigger Stimulus Images (without changing card layout/dimensions) */
+img.zoomable-image {
+    cursor: zoom-in;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+img.zoomable-image:hover {
+    border-color: #004085;
+    box-shadow: 0 0 0 2px rgba(0, 64, 133, 0.35);
+}
+
+img.zoomable-image:focus:not(:focus-visible) {
+    outline: none;
+}
+
+img.zoomable-image:focus-visible {
+    outline: 3px solid #004085;
+    outline-offset: 2px;
+}
+
+/* Lock Background Scroll When Modal Is Open */
+body.onmk-lightbox-open {
+    overflow: hidden !important;
+}
+
+/* Overlay Root (above .a11y-toolbar z-index: 1050) */
+.onmk-lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 1080;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.4;
+    box-sizing: border-box;
+}
+
+.onmk-lightbox[hidden] {
+    display: none !important;
+}
+
+.onmk-lightbox *,
+.onmk-lightbox *::before,
+.onmk-lightbox *::after {
+    box-sizing: border-box;
+    font-family: inherit;
+}
+
+.onmk-lightbox-backdrop {
+    position: fixed;
+    inset: 0;
+    background-color: rgba(15, 23, 42, 0.88);
+    z-index: 0;
+}
+
+/* Stage & Image Display */
+.onmk-lightbox-stage {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 72px 20px 84px;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.onmk-lightbox-image {
+    display: block;
+    max-width: 90vw;
+    max-height: calc(100vh - 150px);
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    padding: 8px;
+    background-color: #ffffff;
+    border: 2px solid #ffffff;
+    border-radius: 6px;
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
+    transform-origin: center center;
+    transition: transform 0.12s ease-out;
+    will-change: transform;
+    touch-action: none;
+}
+
+.onmk-lightbox-image.is-zoomed {
+    cursor: grab;
+}
+
+.onmk-lightbox-image.is-dragging {
+    cursor: grabbing;
+    transition: none;
+}
+
+/* Close Button: strictly >= 64x64 px in top-right corner */
+.onmk-lightbox-close {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    z-index: 1090;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 64px;
+    min-height: 64px;
+    width: 64px;
+    height: 64px;
+    margin: 0;
+    padding: 0;
+    font-size: 28px;
+    line-height: 1;
+    font-weight: 700;
+    color: #1f2d3d;
+    background-color: #ffffff;
+    border: 2px solid #1f2d3d;
+    border-radius: 10px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.onmk-lightbox-close:hover {
+    background-color: #004085;
+    border-color: #ffffff;
+    color: #ffffff;
+}
+
+/* Bottom Zoom Toolbar */
+.onmk-lightbox-controls {
+    position: fixed;
+    left: 50%;
+    bottom: 16px;
+    transform: translateX(-50%);
+    z-index: 1090;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    max-width: calc(100vw - 24px);
+    padding: 8px 10px;
+    background-color: rgba(255, 255, 255, 0.96);
+    border: 2px solid #1f2d3d;
+    border-radius: 10px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+}
+
+.onmk-lightbox-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 48px;
+    margin: 0;
+    padding: 8px 14px;
+    font-size: 16px;
+    line-height: 20px;
+    font-weight: 700;
+    color: #1f2d3d;
+    background-color: #ffffff;
+    border: 2px solid #6c757d;
+    border-radius: 8px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.onmk-lightbox-btn-step {
+    min-width: 52px;
+    font-size: 22px;
+    line-height: 1;
+    padding: 8px 12px;
+}
+
+.onmk-lightbox-btn-reset {
+    min-width: 96px;
+    font-size: 15px;
+    padding: 8px 14px;
+}
+
+.onmk-lightbox-zoom-value {
+    display: inline-block;
+    padding: 2px 7px;
+    font-size: 13px;
+    line-height: 16px;
+    font-weight: 700;
+    color: #1f2d3d;
+    background-color: #e9ecef;
+    border-radius: 4px;
+}
+
+.onmk-lightbox-btn:hover:not(:disabled) {
+    background-color: #004085;
+    border-color: #004085;
+    color: #ffffff;
+}
+
+.onmk-lightbox-btn:hover:not(:disabled) .onmk-lightbox-zoom-value {
+    background-color: #ffffff;
+    color: #004085;
+}
+
+.onmk-lightbox-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+/* Clean Mouse vs Keyboard Focus Inside Lightbox */
+.onmk-lightbox button:focus:not(:focus-visible) {
+    outline: none;
+    box-shadow: none;
+}
+
+.onmk-lightbox button:focus-visible {
+    outline: 3px solid #004085;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px #ffffff;
+}
+
+.onmk-lightbox-close:focus-visible {
+    background-color: #004085;
+    border-color: #ffffff;
+    color: #ffffff;
+}
+
+@media (max-width: 480px) {
+    .onmk-lightbox-close {
+        top: 10px;
+        right: 10px;
+    }
+
+    .onmk-lightbox-controls {
+        bottom: 10px;
+        gap: 6px;
+        padding: 6px 8px;
+    }
+
+    .onmk-lightbox-btn-reset {
+        min-width: 96px;
+        padding: 8px 10px;
+    }
+}
+
+/* ==========================================================================
+   High Contrast Mode Compatibility (html.a11y-high-contrast)
+   ========================================================================== */
+html.a11y-high-contrast img.zoomable-image {
+    filter: none !important;
+    -webkit-filter: none !important;
+    opacity: 1 !important;
+}
+
+html.a11y-high-contrast img.zoomable-image:hover {
+    border-color: #004085 !important;
+    box-shadow: 0 0 0 2px #004085 !important;
+}
+
+html.a11y-high-contrast img.zoomable-image:focus-visible {
+    outline: 3px solid #004085 !important;
+    outline-offset: 2px !important;
+}
+
+html.a11y-high-contrast .onmk-lightbox-backdrop {
+    background-color: rgba(0, 0, 0, 0.92) !important;
+}
+
+html.a11y-high-contrast .onmk-lightbox-image {
+    filter: none !important;
+    -webkit-filter: none !important;
+    opacity: 1 !important;
+    background-color: #ffffff !important;
+    border: 2px solid #000000 !important;
+    box-shadow: none !important;
+}
+
+html.a11y-high-contrast .onmk-lightbox-controls {
+    background-color: #ffffff !important;
+    border: 2px solid #000000 !important;
+    box-shadow: none !important;
+}
+
+html.a11y-high-contrast .onmk-lightbox-close,
+html.a11y-high-contrast .onmk-lightbox-btn {
+    background-color: #ffffff !important;
+    color: #000000 !important;
+    border: 2px solid #000000 !important;
+    box-shadow: none !important;
+}
+
+html.a11y-high-contrast .onmk-lightbox-close *,
+html.a11y-high-contrast .onmk-lightbox-btn * {
+    color: #000000 !important;
+}
+
+html.a11y-high-contrast .onmk-lightbox-zoom-value {
+    background-color: #ffffff !important;
+    color: #000000 !important;
+    border: 1px solid #000000 !important;
+}
+
+html.a11y-high-contrast .onmk-lightbox-close:hover,
+html.a11y-high-contrast .onmk-lightbox-close:focus-visible,
+html.a11y-high-contrast .onmk-lightbox-btn:hover:not(:disabled),
+html.a11y-high-contrast .onmk-lightbox-btn:focus-visible:not(:disabled) {
+    background-color: #004085 !important;
+    color: #ffffff !important;
+    border-color: #004085 !important;
+}
+
+html.a11y-high-contrast .onmk-lightbox-close:hover *,
+html.a11y-high-contrast .onmk-lightbox-close:focus-visible *,
+html.a11y-high-contrast .onmk-lightbox-btn:hover:not(:disabled) *,
+html.a11y-high-contrast .onmk-lightbox-btn:focus-visible:not(:disabled) * {
+    color: #ffffff !important;
+}
+
+html.a11y-high-contrast .onmk-lightbox-btn:hover:not(:disabled) .onmk-lightbox-zoom-value,
+html.a11y-high-contrast .onmk-lightbox-btn:focus-visible:not(:disabled) .onmk-lightbox-zoom-value {
+    background-color: #ffffff !important;
+    color: #000000 !important;
+    border-color: #000000 !important;
+}
+
+html.a11y-high-contrast .onmk-lightbox-btn:disabled {
+    opacity: 0.45 !important;
+    background-color: #ffffff !important;
+    color: #000000 !important;
+    border-color: #000000 !important;
+}
+
+html.a11y-high-contrast .onmk-lightbox button:focus:not(:focus-visible) {
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+html.a11y-high-contrast .onmk-lightbox button:focus-visible {
+    outline: 3px solid #004085 !important;
+    outline-offset: 2px !important;
+    box-shadow: none !important;
+}

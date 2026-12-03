@@ -38,7 +38,9 @@ use App\Models\Test
                 <div class="form-group">
 
                     @if(isset($model->data['question']['image']))
-                        <img class="img-thumbnail" src="{{$model->data['question']['image']}}" alt="">
+                        <img class="img-thumbnail @if(!in_array($model->data['question']['type'] ?? null, ['video_with_text', 'audio_with_text'])) zoomable-image @endif"
+                             src="{{$model->data['question']['image']}}" alt=""
+                             @if(!in_array($model->data['question']['type'] ?? null, ['video_with_text', 'audio_with_text'])) data-lightbox="stimulus" tabindex="0" role="button" aria-label="Увеличить изображение" @endif>
                     @endif
 
                     <div class="upload-file text-center pt-1">
