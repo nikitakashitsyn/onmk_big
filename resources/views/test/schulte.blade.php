@@ -34,7 +34,7 @@
                                 $k++
                             @endphp
                             <a href="#" class="schulte-cell" data-value="{{$model->data['schulte'][$k] ?? null}}">
-                                <div class="text-center" style="padding:0px;color:black;font-size: 30px;font-weight: bold">
+                                <div class="text-center" style="padding:0px;color:black;font-size: 1.875rem;font-weight: bold">
                                     {{$model->data['schulte'][$k] ?? null}}
                                 </div>
                             </a>

@@ -13,6 +13,7 @@
     <!-- Theme style -->
     <link rel="stylesheet" href="/css/adminlte.min.css">
     @livewireStyles
+    @include('layouts.accessibility-head')
 </head>
 <body class="hold-transition sidebar-mini">
 <div class="wrapper">
@@ -175,5 +176,6 @@
     @stack('javascript')
 </script>
 @livewireScripts
+@include('layouts.accessibility')
 </body>
 </html>
