@@ -1,5 +1,9 @@
 @extends('layouts.admin-top-sidebar')
 
+@push('styles')
+    <link rel="stylesheet" href="{{ asset('css/test-cards.css') }}">
+@endpush
+
 @section("content")
 
 
@@ -13,7 +17,7 @@
                 <div class="callout callout-danger">
                     У вас имеется активный тест<br/>
                 </div>
-                <a href="{{route('runExam',$exam->id)}}" class="btn btn-success">Продолжить прохождение теста</a>
+                <a href="{{route('runExam',$exam->id)}}" class="btn btn-success test-launch-btn">Продолжить прохождение теста</a>
                 @endforeach
                 </br>
                 @else
@@ -121,7 +125,7 @@
                             </div>
                             <div class="card-footer">
                                 <a href="{{route('exercise.run',$exercise->id)}}"
-                                   class="btn btn-success">
+                                   class="btn btn-success test-launch-btn">
                                     Запустить тренажер
                                 </a>
                             </div>

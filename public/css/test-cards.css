@@ -1,13 +1,22 @@
 /* ==========================================================================
-   ONMK Test Answer Cards (Accessible Hit Areas, Custom Indicators, High Contrast)
+   ONMK Test Answer Cards & Controls (55-65px Targets, >=16px Spacing)
    ========================================================================== */
 
 .test-answers-grid {
-    margin-bottom: -16px;
+    display: flex;
+    flex-wrap: wrap;
+    row-gap: 16px;
+    margin-bottom: 0;
 }
 
 .test-answer-col {
-    margin-bottom: 16px;
+    margin-bottom: 0;
+}
+
+@supports not (row-gap: 16px) {
+    .test-answer-col {
+        margin-bottom: 16px;
+    }
 }
 
 /* Base Answer Card */
@@ -15,7 +24,7 @@
     position: relative;
     min-height: 60px;
     height: auto;
-    margin-bottom: 0;
+    margin-bottom: 0 !important;
     background-color: #ffffff;
     border: 2px solid #ced4da;
     border-radius: 8px;
@@ -114,14 +123,18 @@ html.a11y-high-contrast .test-answer-input:focus-visible {
 }
 
 /* ==========================================================================
-   1. Text Answer Cards (Full-Card Hit Area)
+   1. Text Answer Cards (56px inner + 4px border = 60px exact single-line)
    ========================================================================== */
+.test-answer-card--text {
+    min-height: 60px;
+}
+
 .test-answer-card--text .test-answer-label {
     display: flex;
     align-items: center;
     gap: 14px;
     width: 100%;
-    min-height: 60px;
+    min-height: 56px;
     padding: 12px 18px;
     margin: 0;
     cursor: pointer;
@@ -163,7 +176,7 @@ html.a11y-high-contrast .test-answer-input:focus-visible {
 }
 
 /* ==========================================================================
-   2. Image Answer Cards (Media Area + Full-Width Bottom Selection Bar)
+   2. Image Answer Cards (Media Area + 60px Bottom Selection Bar)
    ========================================================================== */
 .test-answer-card--image {
     display: flex;
@@ -196,7 +209,7 @@ html.a11y-high-contrast .test-answer-input:focus-visible {
     justify-content: center;
     gap: 12px;
     width: 100%;
-    min-height: 56px;
+    min-height: 60px;
     margin: 0;
     padding: 12px 16px;
     cursor: pointer;
@@ -264,7 +277,110 @@ html.a11y-high-contrast .test-answer-input:focus-visible {
 }
 
 /* ==========================================================================
-   3. Accessibility Toolbar Compatibility (125% / 150% Font Scale + High Contrast)
+   3. Test Inputs, Submit, Audio, Timed Start, Schulte & Exercise Launch
+   ========================================================================== */
+.test-text-input {
+    min-height: 58px;
+    height: auto;
+    padding: 12px 16px;
+    font-size: 1.05rem;
+    line-height: 1.4;
+}
+
+.test-submit-wrap {
+    margin-top: 16px;
+}
+
+.test-submit-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 58px;
+    min-width: 180px;
+    padding: 12px 28px;
+    font-size: 1.05rem;
+    font-weight: 600;
+    line-height: 1.35;
+}
+
+.js-audio-toggle,
+#playQuestion {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 56px;
+    min-height: 56px;
+    padding: 12px 18px;
+    margin-bottom: 16px;
+    font-size: 1.15rem;
+}
+
+.start-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 180px;
+    min-height: 56px;
+    padding: 12px 24px;
+    margin-top: 16px;
+    font-size: 1.05rem;
+    font-weight: 600;
+    line-height: 1.35;
+    color: #ffffff;
+    background-color: #004085;
+    border: 2px solid #004085;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.start-button:hover {
+    background-color: #002d5f;
+    border-color: #002d5f;
+    color: #ffffff;
+}
+
+.schulte-cell {
+    display: block;
+    text-decoration: none;
+}
+
+.schulte-cell > div {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 56px;
+    min-width: 44px;
+    padding: 8px !important;
+}
+
+.test-launch-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 58px;
+    min-width: 220px;
+    padding: 12px 24px;
+    margin-bottom: 16px;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.35;
+}
+
+.card-footer .test-launch-btn {
+    margin-bottom: 0;
+}
+
+.test-submit-btn:focus-visible,
+.test-launch-btn:focus-visible,
+.start-button:focus-visible,
+.js-audio-toggle:focus-visible {
+    outline: 3px solid #004085;
+    outline-offset: 2px;
+}
+
+/* ==========================================================================
+   4. Accessibility Toolbar Compatibility (125% / 150% Font Scale + High Contrast)
    ========================================================================== */
 html.a11y-font-125 .test-answer-card,
 html.a11y-font-150 .test-answer-card {
@@ -280,10 +396,17 @@ html.a11y-font-150 .test-answer-card--image.h-100 {
 html.a11y-font-125 .test-answer-text,
 html.a11y-font-150 .test-answer-text,
 html.a11y-font-125 .test-answer-action-text,
-html.a11y-font-150 .test-answer-action-text {
+html.a11y-font-150 .test-answer-action-text,
+html.a11y-font-125 .test-submit-btn,
+html.a11y-font-150 .test-submit-btn,
+html.a11y-font-125 .test-launch-btn,
+html.a11y-font-150 .test-launch-btn,
+html.a11y-font-125 .start-button,
+html.a11y-font-150 .start-button {
     overflow-wrap: break-word;
     word-wrap: break-word;
     white-space: normal;
+    height: auto;
 }
 
 html.a11y-font-125 .test-answer-indicator,

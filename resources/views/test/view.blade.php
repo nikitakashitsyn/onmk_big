@@ -200,7 +200,7 @@ use App\Models\Test;
 
 
                         @if($model->type === Test::TYPE_INPUT)
-                            <input class="form-control" type="text" name="answer">
+                            <input class="form-control test-text-input" type="text" name="answer">
                         @endif
 
 
@@ -210,7 +210,9 @@ use App\Models\Test;
             @if($timeout)
         </div>
     @endif
-    {{ Form::submit('Дальше', array('class' => 'btn btn-success')) }}
+    <div class="test-submit-wrap">
+        {{ Form::submit('Дальше', array('class' => 'btn btn-success test-submit-btn')) }}
+    </div>
 
 
 
