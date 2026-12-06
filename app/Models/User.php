@@ -149,6 +149,16 @@ class User extends Authenticatable
         return $this->hasMany(Exam::class, 'user_id', 'id');
     }
 
+    public function patientAssignments()
+    {
+        return $this->hasMany(PatientAssignment::class, 'patient_id');
+    }
+
+    public function doctorAssignments()
+    {
+        return $this->hasMany(PatientAssignment::class, 'doctor_id');
+    }
+
     public static function caregiverValidationRules(): array
     {
         return [

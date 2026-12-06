@@ -39,6 +39,11 @@ class TestGroup extends Model
         return $this->hasMany(Test::class, 'group_id', 'id');
     }
 
+    public function assignments()
+    {
+        return $this->hasMany(PatientAssignment::class, 'test_group_id');
+    }
+
     public static function getDropDown()
     {
         return DB::table("test_groups")->pluck("name", "id");
