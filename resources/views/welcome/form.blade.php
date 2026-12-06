@@ -197,13 +197,13 @@
         <div class="card card-info card-outline" id="caregiver-card">
             <div class="card-header">
                 <input type="hidden" name="has_caregiver" value="0">
-                <div class="form-check mb-0 d-flex align-items-center">
+                <div class="form-check pl-0 mb-0 d-flex align-items-center">
                     <input type="checkbox"
                            class="form-check-input mt-0"
                            id="has_caregiver"
                            name="has_caregiver"
                            value="1"
-                           style="width: 1.15rem; height: 1.15rem; cursor: pointer; position: static;"
+                           style="width: 1.15rem; height: 1.15rem; cursor: pointer; position: static; flex-shrink: 0; margin-left: 0;"
                            aria-controls="caregiver-fields-block"
                            aria-expanded="{{ $isCaregiverOpen ? 'true' : 'false' }}"
                            @if($isCaregiverOpen) checked @endif>
