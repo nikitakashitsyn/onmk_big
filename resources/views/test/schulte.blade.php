@@ -1,9 +1,13 @@
 @push('javascript')
     var current_element = 1;
 
-    $('.schulte-cell').click(function() {
+    $('.schulte-cell').click(function(event) {
+        event.preventDefault();
 
         var error_element = $('.schulte-errors');
+        var total_cells = $('.schulte-cell').filter(function() {
+            return $.trim($(this).text()) !== '';
+        }).length;
 
         if($(this).data('value') != current_element)
         {
@@ -11,6 +15,9 @@
         }else{
             $(this).find('div').css('background-color','#C9F2B8');
             current_element++;
+            if (total_cells > 0 && current_element > total_cells) {
+                document.dispatchEvent(new CustomEvent('test:schulte-completed'));
+            }
         }
 
         console.log($(this).data('value'),current_element);

@@ -1421,3 +1421,153 @@ html.a11y-high-contrast .card .test-question-body .test-audio-player .test-audio
     outline: 3px solid #004085 !important;
     outline-offset: 2px !important;
 }
+
+/* =========================================================
+   Doctor Preview Mode Banner & Inline Notice
+   ========================================================= */
+
+.test-preview-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 16px 20px;
+    margin-bottom: 20px;
+    background-color: #eef5ff;
+    border: 1.5px solid #b8d4f4;
+    border-radius: 12px;
+    color: #004085;
+}
+
+.test-preview-banner-content {
+    flex: 1 1 280px;
+    min-width: 0;
+}
+
+.test-preview-banner-title {
+    margin: 0 0 4px 0;
+    font-size: 1.125rem;
+    font-weight: 700;
+    line-height: 1.35;
+    color: #004085;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.test-preview-banner-text {
+    margin: 0;
+    font-size: 0.98rem;
+    line-height: 1.45;
+    color: #1d3557;
+}
+
+#test-preview-back-btn.test-preview-back-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 10px 18px;
+    border-radius: 10px;
+    background-color: #004085;
+    border: 1.5px solid #004085;
+    color: #ffffff;
+    font-weight: 600;
+    font-size: 1rem;
+    line-height: 1.25;
+    text-decoration: none;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+#test-preview-back-btn.test-preview-back-btn:hover,
+#test-preview-back-btn.test-preview-back-btn:focus-visible {
+    background-color: #003166;
+    border-color: #003166;
+    color: #ffffff;
+    text-decoration: none;
+}
+
+#test-preview-back-btn.test-preview-back-btn:focus-visible {
+    outline: 3px solid #004085;
+    outline-offset: 2px;
+}
+
+.test-preview-notice[hidden] {
+    display: none !important;
+}
+
+.test-preview-notice:not([hidden]) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 16px;
+    padding: 14px 18px;
+    background-color: #eef5ff;
+    border: 1.5px solid #b8d4f4;
+    border-radius: 12px;
+    color: #004085;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.45;
+    text-align: center;
+}
+
+@media (max-width: 576px) {
+    .test-preview-banner {
+        padding: 16px;
+    }
+
+    #test-preview-back-btn.test-preview-back-btn {
+        width: 100%;
+        white-space: normal;
+    }
+}
+
+html.a11y-font-125 .test-preview-banner,
+html.a11y-font-150 .test-preview-banner {
+    gap: 16px;
+}
+
+html.a11y-font-125 #test-preview-back-btn.test-preview-back-btn,
+html.a11y-font-150 #test-preview-back-btn.test-preview-back-btn {
+    white-space: normal;
+    text-align: center;
+}
+
+html.a11y-high-contrast .test-preview-banner {
+    background-color: #ffffff;
+    border: 2px solid #000000;
+    color: #000000;
+}
+
+html.a11y-high-contrast .test-preview-banner-title,
+html.a11y-high-contrast .test-preview-banner-text {
+    color: #000000;
+}
+
+html.a11y-high-contrast #test-preview-back-btn.test-preview-back-btn {
+    background-color: #000000;
+    border: 2px solid #000000;
+    color: #ffffff;
+}
+
+html.a11y-high-contrast #test-preview-back-btn.test-preview-back-btn:hover,
+html.a11y-high-contrast #test-preview-back-btn.test-preview-back-btn:focus-visible {
+    background-color: #ffffff;
+    border-color: #000000;
+    color: #000000;
+    outline: 3px solid #004085;
+    outline-offset: 2px;
+}
+
+html.a11y-high-contrast .test-preview-notice:not([hidden]) {
+    background-color: #ffffff;
+    border: 2px solid #000000;
+    color: #000000;
+}
+

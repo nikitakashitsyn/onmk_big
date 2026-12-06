@@ -7,6 +7,7 @@ use App\Http\Controllers\admin\TestPackController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LoginController;
+use App\Http\Controllers\PreviewController;
 use App\Http\Controllers\admin\TestController;
 use App\Http\Controllers\admin\TestGroupController;
 use App\Http\Controllers\UserController;
@@ -77,6 +78,9 @@ Route::middleware(['auth'])->group(function () {
 
     Route::get('/doctors', [UserController::class, 'doctorsList'])->name('doctors_list');
     Route::get('/patients', [UserController::class, 'patientsList'])->name('patients_list');
+    Route::get('/doctor/preview-test/{id}', [PreviewController::class, 'show'])
+        ->whereNumber('id')
+        ->name('doctor.preview-test');
 
     Route::get('/patients/add', [UserController::class, 'patientsAttach'])->name('patients.add');
     Route::post('/patients/add', [UserController::class, 'patientsStore'])->name('patients.add');

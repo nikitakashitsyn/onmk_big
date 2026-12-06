@@ -340,11 +340,127 @@
         }
     }
 
+    function initPreviewMode() {
+        var previewForm = document.querySelector('form[data-preview-mode="true"]');
+        if (!previewForm) {
+            return;
+        }
+
+        function showPreviewNotice(message) {
+            var noticeEl = document.getElementById('test-preview-notice');
+            if (!noticeEl) {
+                return;
+            }
+
+            var noticeTextEl = noticeEl.querySelector('[data-preview-notice-text]');
+            var text = message || 'Режим предпросмотра: ответ не сохраняется в базу данных';
+            if (noticeTextEl) {
+                noticeTextEl.textContent = text;
+            } else {
+                noticeEl.textContent = text;
+            }
+
+            noticeEl.classList.remove('d-none');
+            noticeEl.hidden = false;
+
+            if (typeof noticeEl.scrollIntoView === 'function') {
+                var rect = noticeEl.getBoundingClientRect();
+                if (rect.top < 0 || rect.bottom > window.innerHeight) {
+                    noticeEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }
+            }
+        }
+
+        previewForm.setAttribute('action', '#');
+
+        if (previewForm.getAttribute('data-preview-bound') !== '1') {
+            previewForm.setAttribute('data-preview-bound', '1');
+
+            previewForm.addEventListener('submit', function (event) {
+                event.preventDefault();
+                event.stopPropagation();
+                showPreviewNotice('Режим предпросмотра: ответ не сохраняется в базу данных');
+                return false;
+            }, true);
+
+            previewForm.submit = function () {
+                showPreviewNotice('Режим предпросмотра: ответ не сохраняется в базу данных');
+            };
+
+            if (typeof previewForm.requestSubmit === 'function') {
+                previewForm.requestSubmit = function () {
+                    showPreviewNotice('Режим предпросмотра: ответ не сохраняется в базу данных');
+                };
+            }
+
+            var submitBtn = previewForm.querySelector('#test-submit-btn');
+            if (submitBtn) {
+                submitBtn.addEventListener('click', function (event) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    showPreviewNotice('Режим предпросмотра: ответ не сохраняется в базу данных');
+                });
+            }
+        }
+
+        if (document.documentElement.getAttribute('data-test-preview-listeners') !== '1') {
+            document.documentElement.setAttribute('data-test-preview-listeners', '1');
+
+            document.addEventListener('test:timer-completed', function () {
+                if (document.querySelector('form[data-preview-mode="true"]')) {
+                    showPreviewNotice('Режим предпросмотра: время вышло, результат не сохраняется в базу данных');
+                }
+            });
+
+            document.addEventListener('test:schulte-completed', function () {
+                if (document.querySelector('form[data-preview-mode="true"]')) {
+                    showPreviewNotice('Режим предпросмотра: таблица Шульте пройдена, результат не сохраняется в базу данных');
+                }
+            });
+
+            if (typeof window.fetch === 'function') {
+                var nativeFetch = window.fetch;
+                window.fetch = function (input, init) {
+                    var method = 'GET';
+                    if (init && init.method) {
+                        method = String(init.method).toUpperCase();
+                    } else if (input && typeof input === 'object' && input.method) {
+                        method = String(input.method).toUpperCase();
+                    }
+
+                    if (method !== 'GET' && method !== 'HEAD' && document.querySelector('form[data-preview-mode="true"]')) {
+                        showPreviewNotice('Режим предпросмотра: отправка данных в базу отключена');
+                        if (typeof window.Response === 'function') {
+                            return Promise.resolve(new window.Response(JSON.stringify({ preview_mode: true }), {
+                                status: 200,
+                                headers: { 'Content-Type': 'application/json' }
+                            }));
+                        }
+                        return Promise.resolve({ ok: true, status: 200, json: function () { return Promise.resolve({ preview_mode: true }); } });
+                    }
+
+                    return nativeFetch.apply(this, arguments);
+                };
+            }
+
+            if (window.jQuery && typeof window.jQuery.ajaxPrefilter === 'function') {
+                window.jQuery.ajaxPrefilter(function (options, originalOptions, jqXHR) {
+                    var method = String((options && (options.type || options.method)) || 'GET').toUpperCase();
+                    if (method !== 'GET' && method !== 'HEAD' && document.querySelector('form[data-preview-mode="true"]')) {
+                        showPreviewNotice('Режим предпросмотра: отправка данных в базу отключена');
+                        jqXHR.abort();
+                    }
+                });
+            }
+        }
+    }
+
     function init() {
         if (document.documentElement.getAttribute('data-test-cards-initialized') === '1') {
             syncAll();
             initAudioButtons();
             initCustomAudioPlayers();
+            initPreviewMode();
             return;
         }
         document.documentElement.setAttribute('data-test-cards-initialized', '1');
@@ -352,6 +468,7 @@
         syncAll();
         initAudioButtons();
         initCustomAudioPlayers();
+        initPreviewMode();
 
         document.addEventListener('change', function (event) {
             var target = event.target;

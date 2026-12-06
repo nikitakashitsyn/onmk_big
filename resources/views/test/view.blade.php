@@ -20,6 +20,36 @@ use App\Models\Test;
 
 @section("content")
 
+    @php
+        $previewMode = !empty($preview_mode);
+        if ($previewMode) {
+            $previewPreviousUrl = url()->previous();
+            $previewBackUrl = ($previewPreviousUrl
+                && $previewPreviousUrl !== url()->full()
+                && $previewPreviousUrl !== url()->current())
+                ? $previewPreviousUrl
+                : route('home');
+        }
+    @endphp
+
+    @if($previewMode)
+        <div class="test-preview-banner" role="region" aria-label="Режим предпросмотра для врача">
+            <div class="test-preview-banner-content">
+                <div class="test-preview-banner-title">Режим предпросмотра для врача</div>
+                <p class="test-preview-banner-text">
+                    Вы просматриваете задание глазами пациента. В этом режиме ответы и попытки не сохраняются в базу данных.
+                </p>
+            </div>
+            <a href="{{ $previewBackUrl }}" id="test-preview-back-btn" class="btn test-preview-back-btn">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                    <line x1="19" y1="12" x2="5" y2="12"></line>
+                    <polyline points="12 19 5 12 12 5"></polyline>
+                </svg>
+                <span>Назад</span>
+            </a>
+        </div>
+    @endif
+
     @if($result)
         <div
             class="alert alert-info alert-dismissible">
@@ -32,7 +62,11 @@ use App\Models\Test;
     @endif
 
 
-    {{ Form::open(['class' => 'test-exam-form']) }}
+    @if($previewMode)
+        <form action="#" method="get" class="test-exam-form js-test-preview-form" data-preview-mode="true" onsubmit="return false;">
+    @else
+        {{ Form::open(['class' => 'test-exam-form']) }}
+    @endif
 
     {{Form::hidden('question_id',$model->id ?? null)}}
     {{Form::hidden('exam_data_id',$examTest->id ?? null)}}
@@ -57,8 +91,9 @@ use App\Models\Test;
 
 
             @php
-                $tts = $model->updateQuestionTts();
-                $questionAudioPath = $model->getQuestionAudioUrl();
+                $hasTtsSource = !empty($model->data['question']['text']);
+                $tts = $hasTtsSource ? $model->updateQuestionTts() : false;
+                $questionAudioPath = $hasTtsSource ? $model->getQuestionAudioUrl() : null;
                 $questionType = $model->data['question']['type'] ?? null;
                 $questionRawText = $model->data['question']['text'] ?? null;
                 $hasQuestionText = in_array($questionType, ['text', 'text_with_image', 'video_with_text', 'audio_with_text'])
@@ -234,6 +269,14 @@ use App\Models\Test;
             @if($timeout)
         </div>
     @endif
+    @if($previewMode)
+        <div id="test-preview-notice" class="test-preview-notice d-none" role="status" aria-live="polite" hidden>
+            <span class="test-preview-notice-text" data-preview-notice-text>
+                Режим предпросмотра: ответ не сохраняется в базу данных
+            </span>
+        </div>
+    @endif
+
     <div class="test-submit-wrap">
         <button type="submit" id="test-submit-btn" class="btn test-submit-btn">
             <span>Дальше</span>
@@ -249,7 +292,11 @@ use App\Models\Test;
 
 
 
-    {{ Form::close() }}
+    @if($previewMode)
+        </form>
+    @else
+        {{ Form::close() }}
+    @endif
 
     @role('ROLE_ADMIN')
     <p class="pt-3 pb-3 mb-0">
@@ -568,6 +615,7 @@ use App\Models\Test;
     console.log("hide");
     $(".hidden-content").addClass('d-none');
     $(".hidden-answers").removeClass('d-none');
+    document.dispatchEvent(new CustomEvent('test:timer-completed'));
     }, timeout)
     });
 @endpush
