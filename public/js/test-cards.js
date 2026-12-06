@@ -4,6 +4,291 @@
     var CARD_SELECTOR = '.test-answer-card';
     var IMAGE_CARD_SELECTOR = '.test-answer-card--image';
     var INPUT_SELECTOR = '.test-answer-input';
+    var AUDIO_BUTTON_SELECTOR = '.test-audio-btn[data-play-text]';
+    var AUDIO_PLAYER_SELECTOR = '[data-test-audio-player]';
+
+    function formatAudioTime(seconds) {
+        if (typeof seconds !== 'number' || !isFinite(seconds) || seconds < 0) {
+            return '00:00';
+        }
+        var total = Math.floor(seconds);
+        var hours = Math.floor(total / 3600);
+        var mins = Math.floor((total % 3600) / 60);
+        var secs = total % 60;
+        var mm = (mins < 10 ? '0' : '') + mins;
+        var ss = (secs < 10 ? '0' : '') + secs;
+        if (hours > 0) {
+            return hours + ':' + mm + ':' + ss;
+        }
+        return mm + ':' + ss;
+    }
+
+    function pauseOtherDomMedia(exceptElement) {
+        var mediaList = document.querySelectorAll('audio, video');
+        for (var i = 0; i < mediaList.length; i++) {
+            var media = mediaList[i];
+            if (media !== exceptElement && !media.paused) {
+                try {
+                    media.pause();
+                } catch (err) {
+                    // Ignore pause errors on uninitialized media elements
+                }
+            }
+        }
+    }
+
+    function bindCustomAudioPlayer(player) {
+        if (!player || player.getAttribute('data-audio-player-initialized') === '1') {
+            return;
+        }
+
+        var audio = player.querySelector('audio.test-audio-native');
+        var playBtn = player.querySelector('[data-audio-play]');
+        var progressInput = player.querySelector('[data-audio-progress]');
+        var timeEl = player.querySelector('[data-audio-time]');
+        var muteBtn = player.querySelector('[data-audio-mute]');
+        var volumeInput = player.querySelector('[data-audio-volume]');
+
+        if (!audio || !playBtn || !progressInput || !timeEl) {
+            return;
+        }
+
+        player.setAttribute('data-audio-player-initialized', '1');
+        audio.removeAttribute('controls');
+
+        var isSeeking = false;
+        var lastVolume = audio.volume > 0 ? audio.volume : 1;
+
+        function syncPlayState(forcePlaying) {
+            var isPlaying = typeof forcePlaying === 'boolean'
+                ? forcePlaying
+                : (!audio.paused && !audio.ended);
+            player.classList.toggle('is-playing', isPlaying);
+            playBtn.classList.toggle('is-playing', isPlaying);
+            playBtn.setAttribute('aria-pressed', isPlaying ? 'true' : 'false');
+            playBtn.setAttribute('aria-label', isPlaying ? 'Пауза' : 'Воспроизвести аудио');
+            playBtn.setAttribute('title', isPlaying ? 'Пауза' : 'Воспроизвести');
+        }
+
+        function syncProgress(overrideRatio) {
+            var duration = isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 0;
+            var ratio;
+            var current;
+
+            if (typeof overrideRatio === 'number') {
+                ratio = Math.min(1, Math.max(0, overrideRatio));
+                current = duration > 0 ? ratio * duration : 0;
+            } else {
+                current = isFinite(audio.currentTime) && audio.currentTime >= 0 ? audio.currentTime : 0;
+                if (duration > 0 && current > duration) {
+                    current = duration;
+                }
+                ratio = duration > 0 ? Math.min(1, Math.max(0, current / duration)) : 0;
+                progressInput.value = String(Math.round(ratio * 1000));
+            }
+
+            progressInput.style.setProperty('--audio-progress', (ratio * 100).toFixed(2) + '%');
+            var formattedCurrent = formatAudioTime(current);
+            var formattedDuration = formatAudioTime(duration);
+            timeEl.textContent = formattedCurrent + ' / ' + formattedDuration;
+            progressInput.setAttribute('aria-valuetext', formattedCurrent + ' из ' + formattedDuration);
+        }
+
+        function syncVolumeState() {
+            var effectiveVol = audio.muted ? 0 : (isFinite(audio.volume) ? audio.volume : 1);
+            var isMuted = Boolean(audio.muted) || effectiveVol === 0;
+
+            player.classList.toggle('is-muted', isMuted);
+            if (volumeInput) {
+                volumeInput.value = String(effectiveVol);
+                volumeInput.style.setProperty('--audio-volume', (effectiveVol * 100).toFixed(0) + '%');
+            }
+            if (muteBtn) {
+                muteBtn.classList.toggle('is-muted', isMuted);
+                muteBtn.setAttribute('aria-pressed', isMuted ? 'true' : 'false');
+                muteBtn.setAttribute('aria-label', isMuted ? 'Включить звук' : 'Выключить звук');
+                muteBtn.setAttribute('title', isMuted ? 'Включить звук' : 'Выключить звук');
+            }
+        }
+
+        playBtn.addEventListener('click', function () {
+            if (audio.paused || audio.ended) {
+                pauseOtherDomMedia(audio);
+                try {
+                    var playPromise = audio.play();
+                    syncPlayState();
+                    if (playPromise && typeof playPromise.then === 'function') {
+                        playPromise.then(function () {
+                            syncPlayState();
+                        }, function () {
+                            syncPlayState(false);
+                        });
+                    }
+                } catch (err) {
+                    syncPlayState(false);
+                }
+            } else {
+                audio.pause();
+                syncPlayState(false);
+            }
+        });
+
+        var stopSeeking = function () {
+            if (!isSeeking) {
+                return;
+            }
+            isSeeking = false;
+            syncProgress();
+        };
+
+        progressInput.addEventListener('pointerdown', function () {
+            isSeeking = true;
+        });
+        progressInput.addEventListener('mousedown', function () {
+            isSeeking = true;
+        });
+        progressInput.addEventListener('touchstart', function () {
+            isSeeking = true;
+        }, { passive: true });
+
+        progressInput.addEventListener('input', function () {
+            var ratio = Math.min(1, Math.max(0, Number(progressInput.value) / 1000));
+            syncProgress(ratio);
+            if (isFinite(audio.duration) && audio.duration > 0) {
+                try {
+                    audio.currentTime = ratio * audio.duration;
+                } catch (err) {
+                    // Ignore seek errors before metadata is ready
+                }
+            }
+        });
+
+        progressInput.addEventListener('change', stopSeeking);
+        progressInput.addEventListener('pointerup', stopSeeking);
+        progressInput.addEventListener('mouseup', stopSeeking);
+        progressInput.addEventListener('touchend', stopSeeking);
+        progressInput.addEventListener('blur', stopSeeking);
+
+        if (muteBtn) {
+            muteBtn.addEventListener('click', function () {
+                if (audio.muted || audio.volume === 0) {
+                    audio.muted = false;
+                    if (audio.volume === 0) {
+                        audio.volume = lastVolume > 0 ? lastVolume : 1;
+                    }
+                } else {
+                    if (audio.volume > 0) {
+                        lastVolume = audio.volume;
+                    }
+                    audio.muted = true;
+                }
+                syncVolumeState();
+            });
+        }
+
+        if (volumeInput) {
+            volumeInput.addEventListener('input', function () {
+                var vol = Math.min(1, Math.max(0, Number(volumeInput.value)));
+                audio.volume = vol;
+                if (vol > 0) {
+                    lastVolume = vol;
+                    audio.muted = false;
+                } else {
+                    audio.muted = true;
+                }
+                syncVolumeState();
+            });
+        }
+
+        audio.addEventListener('play', function () {
+            syncPlayState();
+        });
+        audio.addEventListener('playing', function () {
+            syncPlayState();
+        });
+        audio.addEventListener('pause', function () {
+            syncPlayState(false);
+        });
+        audio.addEventListener('ended', function () {
+            syncPlayState(false);
+            syncProgress();
+        });
+        audio.addEventListener('abort', function () {
+            syncPlayState(false);
+        });
+        audio.addEventListener('emptied', function () {
+            syncPlayState(false);
+        });
+        audio.addEventListener('error', function () {
+            syncPlayState(false);
+        });
+        audio.addEventListener('loadedmetadata', function () {
+            syncProgress();
+        });
+        audio.addEventListener('durationchange', function () {
+            syncProgress();
+        });
+        audio.addEventListener('timeupdate', function () {
+            if (!isSeeking) {
+                syncProgress();
+            }
+        });
+        audio.addEventListener('seeked', function () {
+            if (!isSeeking) {
+                syncProgress();
+            }
+        });
+        audio.addEventListener('volumechange', syncVolumeState);
+
+        syncPlayState();
+        syncProgress();
+        syncVolumeState();
+    }
+
+    function initCustomAudioPlayers() {
+        var players = document.querySelectorAll(AUDIO_PLAYER_SELECTOR);
+        for (var i = 0; i < players.length; i++) {
+            bindCustomAudioPlayer(players[i]);
+        }
+    }
+
+    function syncAudioButtonText(button) {
+        if (!button) {
+            return;
+        }
+
+        var textEl = button.querySelector('.test-audio-btn-text');
+        if (!textEl) {
+            return;
+        }
+
+        var isPlaying = button.getAttribute('aria-pressed') === 'true'
+            || button.classList.contains('is-playing');
+        var playText = button.getAttribute('data-play-text') || 'Прослушать задание';
+        var pauseText = button.getAttribute('data-pause-text') || 'Остановить';
+
+        textEl.textContent = isPlaying ? pauseText : playText;
+    }
+
+    function initAudioButtons() {
+        var buttons = document.querySelectorAll(AUDIO_BUTTON_SELECTOR);
+        for (var i = 0; i < buttons.length; i++) {
+            syncAudioButtonText(buttons[i]);
+            if (typeof window.MutationObserver === 'function'
+                && buttons[i].getAttribute('data-audio-text-observed') !== '1') {
+                buttons[i].setAttribute('data-audio-text-observed', '1');
+                (function (btn) {
+                    var observer = new window.MutationObserver(function () {
+                        syncAudioButtonText(btn);
+                    });
+                    observer.observe(btn, {
+                        attributes: true,
+                        attributeFilter: ['aria-pressed', 'class']
+                    });
+                })(buttons[i]);
+            }
+        }
+    }
 
     function syncCardState(input) {
         if (!input) {
@@ -58,11 +343,15 @@
     function init() {
         if (document.documentElement.getAttribute('data-test-cards-initialized') === '1') {
             syncAll();
+            initAudioButtons();
+            initCustomAudioPlayers();
             return;
         }
         document.documentElement.setAttribute('data-test-cards-initialized', '1');
 
         syncAll();
+        initAudioButtons();
+        initCustomAudioPlayers();
 
         document.addEventListener('change', function (event) {
             var target = event.target;

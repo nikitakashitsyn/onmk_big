@@ -11,11 +11,11 @@ use App\Models\Test;
 @endsection
 
 @push('styles')
-    <link rel="stylesheet" href="{{ asset('css/test-cards.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/test-cards.css') }}?v={{ filemtime(public_path('css/test-cards.css')) }}">
 @endpush
 
 @push('scripts')
-    <script src="{{ asset('js/test-cards.js') }}" defer></script>
+    <script src="{{ asset('js/test-cards.js') }}?v={{ filemtime(public_path('js/test-cards.js')) }}" defer></script>
 @endpush
 
 @section("content")
@@ -32,7 +32,7 @@ use App\Models\Test;
     @endif
 
 
-    {{ Form::open() }}
+    {{ Form::open(['class' => 'test-exam-form']) }}
 
     {{Form::hidden('question_id',$model->id ?? null)}}
     {{Form::hidden('exam_data_id',$examTest->id ?? null)}}
@@ -56,60 +56,84 @@ use App\Models\Test;
             @endif
 
 
-            <div class="card">
-                <div class="card-header">
-                    <h3 class="card-title">Задание</h3>
-                </div>
+            @php
+                $tts = $model->updateQuestionTts();
+                $questionAudioPath = $model->getQuestionAudioUrl();
+                $questionType = $model->data['question']['type'] ?? null;
+                $questionRawText = $model->data['question']['text'] ?? null;
+                $hasQuestionText = in_array($questionType, ['text', 'text_with_image', 'video_with_text', 'audio_with_text'])
+                    && trim((string) $questionRawText) !== '';
+                $hasQuestionImage = in_array($questionType, ['image', 'text_with_image'])
+                    && !empty($model->data['question']['image']);
+                $hasQuestionMediaAv = in_array($questionType, ['video_with_text', 'audio_with_text']);
+            @endphp
 
-                <div class="card-body">
+            <div class="card test-question-card">
+                <div class="test-question-header">
+                    <h3 class="test-question-title">Задание</h3>
 
-                    @php
-                        $tts =  $model->updateQuestionTts();
-                    @endphp
-
-                    @if($path = $model->getQuestionAudioUrl())
+                    @if($questionAudioPath)
                         <a href="#"
-                           class="btn btn-default js-audio-toggle"
+                           class="btn js-audio-toggle test-audio-btn"
                            id="playQuestion"
-                           data-path="{{$path}}"
+                           data-path="{{$questionAudioPath}}"
                            data-audio-control="true"
+                           data-play-text="Прослушать задание"
+                           data-pause-text="Остановить"
+                           data-pause-label="Остановить воспроизведение"
                            role="button"
                            aria-pressed="false"
-                           aria-label="Воспроизвести задание"
-                           title="Воспроизвести">
+                           aria-label="Прослушать задание"
+                           title="Прослушать задание">
                             <i class="fa fa-play" aria-hidden="true"></i>
+                            <span class="test-audio-btn-text">Прослушать задание</span>
                         </a>
                     @endif
+                </div>
 
-                    <div class="row">
+                <div class="card-body test-question-body">
+                    @if($hasQuestionText)
+                        <div class="test-question-prompt">
+                            <p>{{ $questionRawText }}</p>
+                        </div>
+                    @endif
 
+                    @if($hasQuestionImage)
+                        <div class="test-question-media">
+                            <img src="{{$model->data['question']['image']}}"
+                                 alt=""
+                                 class="zoomable-image test-question-image-frame"
+                                 data-lightbox="stimulus"
+                                 tabindex="0"
+                                 role="button"
+                                 aria-label="Увеличить изображение">
+                            <span class="test-image-hint">
+                                <svg class="test-image-hint-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                                    <circle cx="11" cy="11" r="8"></circle>
+                                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                                    <line x1="11" y1="8" x2="11" y2="14"></line>
+                                    <line x1="8" y1="11" x2="14" y2="11"></line>
+                                </svg>
+                                <span>Нажмите на изображение, чтобы увеличить</span>
+                            </span>
+                        </div>
+                    @endif
 
-                        @if(isset($model->data['question']['type']) && in_array($model->data['question']['type'],['text','text_with_image','video_with_text','audio_with_text']))
-                            <div>
-                                {{$model->data['question']['text'] ?? null}}
+                    @if($hasQuestionMediaAv)
+                        @if(!empty($model->data['question']['image']))
+                            <div class="test-question-av">
+                                @include('test.audio_video')
                             </div>
-                        @endif
-
-                        @if(isset($model->data['question']['type']) && in_array($model->data['question']['type'],['image','text_with_image']))
-                            @if(isset($model->data['question']['image']))
-                                <div class="col-md-12">
-                                    <img src="{{$model->data['question']['image']}}" alt="" class="img-thumbnail zoomable-image"
-                                         data-lightbox="stimulus" tabindex="0" role="button" aria-label="Увеличить изображение"
-                                         style="max-width: 30%">
-                                </div>
-                            @endif
-                        @endif
-
-                        @if(isset($model->data['question']['type']) && in_array($model->data['question']['type'], ['video_with_text','audio_with_text']))
+                        @else
                             @include('test.audio_video')
                         @endif
+                    @endif
 
-                        @if($model->type === Test::TYPE_TABLES_SCHULTE)
+                    @if($model->type === Test::TYPE_TABLES_SCHULTE)
+                        <div class="test-question-schulte">
                             @include('test.schulte')
-                        @endif
-
-                    </div>
-
+                        </div>
+                    @endif
                 </div>
             </div>
             @if($timeout)
@@ -211,7 +235,13 @@ use App\Models\Test;
         </div>
     @endif
     <div class="test-submit-wrap">
-        {{ Form::submit('Дальше', array('class' => 'btn btn-success test-submit-btn')) }}
+        <button type="submit" id="test-submit-btn" class="btn test-submit-btn">
+            <span>Дальше</span>
+            <svg class="test-submit-arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+                <polyline points="12 5 19 12 12 19"></polyline>
+            </svg>
+        </button>
     </div>
 
 
@@ -222,7 +252,7 @@ use App\Models\Test;
     {{ Form::close() }}
 
     @role('ROLE_ADMIN')
-    <p class="pt-3">
+    <p class="pt-3 pb-3 mb-0">
         <a href="{{ route('test.edit',$model->id) }}" target="_blank"
            class="btn btn-sm btn-danger">Редактировать</a>
     </p>

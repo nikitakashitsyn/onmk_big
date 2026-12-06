@@ -31,7 +31,7 @@
             } catch (e) {}
         })();
     </script>
-    <link rel="stylesheet" href="{{ asset('css/accessibility.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/accessibility.css') }}?v={{ filemtime(public_path('css/accessibility.css')) }}">
     <link rel="stylesheet" href="{{ asset('css/lightbox.css') }}">
     @stack('styles')
 
