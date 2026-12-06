@@ -1075,3 +1075,302 @@ html.a11y-high-contrast [tabindex]:focus-visible {
     outline: 3px solid #004085 !important;
     outline-offset: 2px !important;
 }
+
+/* ==========================================================================
+   5. Patient Doctor Assignments Queue (Home Page Priority Section)
+   ========================================================================== */
+.doctor-assignments-section {
+    margin-bottom: 24px;
+}
+
+.doctor-assignments-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.doctor-assignments-title {
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.3;
+    color: #111827;
+    margin: 0;
+}
+
+.doctor-assignments-count {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    line-height: 1.3;
+    background-color: #e7f1ff;
+    color: #004085;
+    border: 1px solid #b8d4ff;
+}
+
+.doctor-assignments-list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.doctor-assignment-card {
+    background-color: #ffffff;
+    border: 1.5px solid #d5e2f2;
+    border-radius: 12px;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+    overflow: hidden;
+}
+
+.doctor-assignment-card--next {
+    border: 2px solid #004085;
+    box-shadow: 0 4px 16px rgba(0, 64, 133, 0.12);
+}
+
+.doctor-assignment-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+    padding: 14px 20px;
+    background-color: #f8fafc;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.doctor-assignment-card--next .doctor-assignment-card-header {
+    background-color: #f4f8ff;
+    border-bottom-color: #cfe0f5;
+}
+
+.doctor-assignment-badges {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.doctor-assignment-order {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    line-height: 1.3;
+    background-color: #e5e7eb;
+    color: #1f2937;
+}
+
+.doctor-assignment-card--next .doctor-assignment-order {
+    background-color: #004085;
+    color: #ffffff;
+}
+
+.doctor-assignment-next-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 0.875rem;
+    font-weight: 700;
+    line-height: 1.3;
+    background-color: #004085;
+    color: #ffffff;
+}
+
+.doctor-assignment-status {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.3;
+    background-color: #fff7ed;
+    color: #9a3412;
+    border: 1px solid #fed7aa;
+}
+
+.doctor-assignment-card-body {
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.doctor-assignment-group-title {
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1.35;
+    color: #111827;
+    margin: 0;
+    overflow-wrap: break-word;
+    word-wrap: break-word;
+}
+
+.doctor-assignment-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    font-size: 1rem;
+    line-height: 1.45;
+    color: #374151;
+}
+
+.doctor-assignment-meta-item {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.doctor-assignment-comment {
+    background-color: #f4f8ff;
+    border-left: 4px solid #004085;
+    border-radius: 8px;
+    padding: 12px 16px;
+    color: #111827;
+    font-size: 1rem;
+    line-height: 1.45;
+    overflow-wrap: break-word;
+    word-wrap: break-word;
+}
+
+.doctor-assignment-comment-label {
+    font-weight: 700;
+    margin-bottom: 4px;
+    color: #004085;
+}
+
+.doctor-assignment-comment p {
+    margin: 0;
+}
+
+.doctor-assignment-footer {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+    padding: 14px 20px;
+    background-color: #ffffff;
+    border-top: 1px solid #e5e7eb;
+}
+
+.doctor-assignment-launch-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    height: auto;
+    padding: 10px 18px;
+    border-radius: 10px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    line-height: 1.35;
+    background-color: #f1f5f9;
+    color: #475569;
+    border: 1.5px solid #cbd5e1;
+    cursor: not-allowed;
+    white-space: normal;
+    text-align: center;
+    max-width: 100%;
+}
+
+.doctor-assignment-launch-note {
+    font-size: 0.9rem;
+    line-height: 1.4;
+    color: #4b5563;
+}
+
+/* 125% / 150% Font Scale Compatibility */
+html.a11y-font-125 .doctor-assignments-title,
+html.a11y-font-150 .doctor-assignments-title,
+html.a11y-font-125 .doctor-assignments-count,
+html.a11y-font-150 .doctor-assignments-count,
+html.a11y-font-125 .doctor-assignment-order,
+html.a11y-font-150 .doctor-assignment-order,
+html.a11y-font-125 .doctor-assignment-next-badge,
+html.a11y-font-150 .doctor-assignment-next-badge,
+html.a11y-font-125 .doctor-assignment-status,
+html.a11y-font-150 .doctor-assignment-status,
+html.a11y-font-125 .doctor-assignment-group-title,
+html.a11y-font-150 .doctor-assignment-group-title,
+html.a11y-font-125 .doctor-assignment-comment,
+html.a11y-font-150 .doctor-assignment-comment,
+html.a11y-font-125 .doctor-assignment-launch-btn,
+html.a11y-font-150 .doctor-assignment-launch-btn,
+html.a11y-font-125 .doctor-assignment-launch-note,
+html.a11y-font-150 .doctor-assignment-launch-note {
+    white-space: normal;
+    overflow-wrap: break-word;
+    word-wrap: break-word;
+    height: auto;
+}
+
+/* High Contrast Mode Compatibility */
+html.a11y-high-contrast .doctor-assignments-title,
+html.a11y-high-contrast .doctor-assignment-group-title,
+html.a11y-high-contrast .doctor-assignment-meta,
+html.a11y-high-contrast .doctor-assignment-meta *,
+html.a11y-high-contrast .doctor-assignment-comment-label,
+html.a11y-high-contrast .doctor-assignment-launch-note {
+    color: #000000 !important;
+}
+
+html.a11y-high-contrast .doctor-assignments-count,
+html.a11y-high-contrast .doctor-assignment-order,
+html.a11y-high-contrast .doctor-assignment-status {
+    background-color: #ffffff !important;
+    color: #000000 !important;
+    border: 2px solid #000000 !important;
+}
+
+html.a11y-high-contrast .doctor-assignment-card {
+    background-color: #ffffff !important;
+    border: 2px solid #000000 !important;
+    box-shadow: none !important;
+}
+
+html.a11y-high-contrast .doctor-assignment-card--next {
+    border: 3px solid #004085 !important;
+    box-shadow: none !important;
+}
+
+html.a11y-high-contrast .doctor-assignment-card-header {
+    background-color: #ffffff !important;
+    border-bottom: 2px solid #000000 !important;
+}
+
+html.a11y-high-contrast .doctor-assignment-card-footer,
+html.a11y-high-contrast .doctor-assignment-footer {
+    background-color: #ffffff !important;
+    border-top: 2px solid #000000 !important;
+}
+
+html.a11y-high-contrast .doctor-assignment-card--next .doctor-assignment-order,
+html.a11y-high-contrast .doctor-assignment-next-badge {
+    background-color: #004085 !important;
+    color: #ffffff !important;
+    border: 2px solid #004085 !important;
+}
+
+html.a11y-high-contrast .doctor-assignment-comment {
+    background-color: #ffffff !important;
+    color: #000000 !important;
+    border: 2px solid #000000 !important;
+    border-left: 5px solid #004085 !important;
+}
+
+html.a11y-high-contrast .doctor-assignment-launch-btn {
+    background-color: #ffffff !important;
+    color: #000000 !important;
+    border: 2px solid #000000 !important;
+    opacity: 1 !important;
+}

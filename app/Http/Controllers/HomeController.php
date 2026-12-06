@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Exam;
 use App\Models\ExamData;
 use App\Models\Exercise;
+use App\Models\PatientAssignment;
 use App\Models\TestGroup;
 use App\Models\TestPack;
 use App\Models\UserTest;
@@ -43,6 +44,18 @@ class HomeController extends Controller
             }
         }
 
+        $doctorAssignments = Auth::check()
+            ? PatientAssignment::query()
+                ->forPatient(Auth::id())
+                ->pending()
+                ->whereHas('testGroup')
+                ->with(['testGroup', 'doctor'])
+                ->queueOrder()
+                ->get()
+            : collect();
+        $nextAssignment = $doctorAssignments->first();
+        $hasDoctorAssignments = $doctorAssignments->isNotEmpty();
+
         UserTest::reassign();
         $testpacks = UserTest::whereUserId(Auth::id())->get();
         $exams = Exam::where('status', 'created')->where('user_id', Auth::id())->get();
@@ -50,6 +63,9 @@ class HomeController extends Controller
             'testpacks' => $testpacks,
             'exams' => $exams,
             'exercises' => Exercise::active()->paginate(),
+            'doctorAssignments' => $doctorAssignments,
+            'nextAssignment' => $nextAssignment,
+            'hasDoctorAssignments' => $hasDoctorAssignments,
         ]);
     }
 

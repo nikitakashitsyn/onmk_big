@@ -11,6 +11,82 @@
         Добро пожаловать, для прохождения тестирования вам необходимо авторизоваться или зарегистрироваться :<br/>
     @else
 
+        @php
+            $doctorAssignmentsCollection = $doctorAssignments ?? collect();
+            $hasPendingAssignments = ($hasDoctorAssignments ?? $doctorAssignmentsCollection->isNotEmpty())
+                && $doctorAssignmentsCollection->isNotEmpty();
+            $assignmentStatusLabels = \App\Models\PatientAssignment::statusLabels();
+        @endphp
+
+        @if($hasPendingAssignments)
+            <section class="doctor-assignments-section" aria-labelledby="doctor-assignments-heading">
+                <div class="doctor-assignments-header">
+                    <h2 id="doctor-assignments-heading" class="doctor-assignments-title">Назначения от врача</h2>
+                    <span class="doctor-assignments-count">В очереди: {{ $doctorAssignmentsCollection->count() }}</span>
+                </div>
+
+                <div class="doctor-assignments-list">
+                    @foreach($doctorAssignmentsCollection as $assignment)
+                        @php
+                            $isNextAssignment = $loop->first;
+                            $doctorDisplayName = $assignment->doctor
+                                ? ($assignment->doctor->name ?: $assignment->doctor->login)
+                                : null;
+                            $commentText = trim((string) ($assignment->doctor_comment ?? ''));
+                            $statusLabel = $assignmentStatusLabels[$assignment->status] ?? $assignment->status;
+                        @endphp
+                        <article class="doctor-assignment-card @if($isNextAssignment) doctor-assignment-card--next @endif">
+                            <div class="doctor-assignment-card-header">
+                                <div class="doctor-assignment-badges">
+                                    <span class="doctor-assignment-order">№{{ $loop->iteration }}</span>
+                                    @if($isNextAssignment)
+                                        <span class="doctor-assignment-next-badge">Следующее по очереди</span>
+                                    @endif
+                                </div>
+                                <span class="doctor-assignment-status">{{ $statusLabel }}</span>
+                            </div>
+
+                            <div class="doctor-assignment-card-body">
+                                <h3 class="doctor-assignment-group-title">
+                                    {{ $assignment->testGroup ? $assignment->testGroup->name : 'Группа упражнений' }}
+                                </h3>
+
+                                <div class="doctor-assignment-meta">
+                                    <span class="doctor-assignment-meta-item">
+                                        <strong>Повторений:</strong> {{ $assignment->repetitions_total }}
+                                    </span>
+                                    @if($doctorDisplayName !== null && $doctorDisplayName !== '')
+                                        <span class="doctor-assignment-meta-item">
+                                            <strong>Назначил врач:</strong> {{ $doctorDisplayName }}
+                                        </span>
+                                    @endif
+                                </div>
+
+                                @if($commentText !== '')
+                                    <div class="doctor-assignment-comment">
+                                        <div class="doctor-assignment-comment-label">Комментарий врача</div>
+                                        <p>{{ $commentText }}</p>
+                                    </div>
+                                @endif
+                            </div>
+
+                            <div class="doctor-assignment-footer">
+                                <button type="button"
+                                        class="doctor-assignment-launch-btn"
+                                        disabled
+                                        aria-disabled="true">
+                                    Запуск группы в разработке
+                                </button>
+                                <span class="doctor-assignment-launch-note">
+                                    Индивидуальный запуск назначенной группы появится на следующем этапе.
+                                </span>
+                            </div>
+                        </article>
+                    @endforeach
+                </div>
+            </section>
+        @endif
+
         @if(count($exams)>0)
 
             @foreach($exams as $exam)
