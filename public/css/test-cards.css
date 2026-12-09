@@ -1456,6 +1456,27 @@ html.a11y-high-contrast .card .test-question-body .test-audio-player .test-audio
     gap: 8px;
 }
 
+.test-preview-banner-icon {
+    flex-shrink: 0;
+}
+
+#test-preview-close-btn.test-preview-close-btn {
+    text-decoration: none;
+    white-space: normal;
+    text-align: center;
+}
+
+#test-preview-close-btn.test-preview-close-btn:hover,
+#test-preview-close-btn.test-preview-close-btn:focus-visible {
+    text-decoration: none;
+    color: #ffffff;
+}
+
+.test-preview-close-icon,
+.test-submit-check {
+    flex-shrink: 0;
+}
+
 .test-preview-banner-text {
     margin: 0;
     font-size: 0.98rem;
@@ -1550,19 +1571,24 @@ html.a11y-high-contrast .test-preview-banner-text {
     color: #000000;
 }
 
-html.a11y-high-contrast #test-preview-back-btn.test-preview-back-btn {
+html.a11y-high-contrast #test-preview-back-btn.test-preview-back-btn,
+html.a11y-high-contrast #test-preview-close-btn.test-preview-close-btn {
     background-color: #000000;
     border: 2px solid #000000;
     color: #ffffff;
+    box-shadow: none;
 }
 
 html.a11y-high-contrast #test-preview-back-btn.test-preview-back-btn:hover,
-html.a11y-high-contrast #test-preview-back-btn.test-preview-back-btn:focus-visible {
+html.a11y-high-contrast #test-preview-back-btn.test-preview-back-btn:focus-visible,
+html.a11y-high-contrast #test-preview-close-btn.test-preview-close-btn:hover,
+html.a11y-high-contrast #test-preview-close-btn.test-preview-close-btn:focus-visible {
     background-color: #ffffff;
     border-color: #000000;
     color: #000000;
     outline: 3px solid #004085;
     outline-offset: 2px;
+    box-shadow: none;
 }
 
 html.a11y-high-contrast .test-preview-notice:not([hidden]) {
