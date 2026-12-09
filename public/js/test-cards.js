@@ -353,7 +353,7 @@
             }
 
             var noticeTextEl = noticeEl.querySelector('[data-preview-notice-text]');
-            var text = message || 'Режим предпросмотра: ответ не сохраняется в базу данных';
+            var text = message || 'Режим ознакомления (результаты не сохраняются)';
             if (noticeTextEl) {
                 noticeTextEl.textContent = text;
             } else {
@@ -379,17 +379,17 @@
             previewForm.addEventListener('submit', function (event) {
                 event.preventDefault();
                 event.stopPropagation();
-                showPreviewNotice('Режим предпросмотра: ответ не сохраняется в базу данных');
+                showPreviewNotice('Режим ознакомления (результаты не сохраняются)');
                 return false;
             }, true);
 
             previewForm.submit = function () {
-                showPreviewNotice('Режим предпросмотра: ответ не сохраняется в базу данных');
+                showPreviewNotice('Режим ознакомления (результаты не сохраняются)');
             };
 
             if (typeof previewForm.requestSubmit === 'function') {
                 previewForm.requestSubmit = function () {
-                    showPreviewNotice('Режим предпросмотра: ответ не сохраняется в базу данных');
+                    showPreviewNotice('Режим ознакомления (результаты не сохраняются)');
                 };
             }
 
@@ -398,8 +398,46 @@
                 submitBtn.addEventListener('click', function (event) {
                     event.preventDefault();
                     event.stopPropagation();
-                    showPreviewNotice('Режим предпросмотра: ответ не сохраняется в базу данных');
+                    showPreviewNotice('Режим ознакомления (результаты не сохраняются)');
                 });
+            }
+
+            var closeButtons = document.querySelectorAll('[data-preview-close="true"]');
+            for (var c = 0; c < closeButtons.length; c++) {
+                (function (closeBtn) {
+                    if (closeBtn.getAttribute('data-preview-close-bound') === '1') {
+                        return;
+                    }
+                    closeBtn.setAttribute('data-preview-close-bound', '1');
+
+                    closeBtn.addEventListener('click', function (event) {
+                        var fallbackUrl = closeBtn.getAttribute('data-fallback-url')
+                            || closeBtn.getAttribute('href')
+                            || '/';
+
+                        if (window.TestAudioController && typeof window.TestAudioController.stop === 'function') {
+                            window.TestAudioController.stop();
+                        }
+                        pauseOtherDomMedia(null);
+
+                        var openedAsAuxiliaryTab = Boolean(window.opener && !window.opener.closed)
+                            && window.history.length <= 1;
+
+                        if (openedAsAuxiliaryTab && typeof window.close === 'function') {
+                            event.preventDefault();
+                            try {
+                                window.close();
+                            } catch (err) {
+                                // Ignore close restriction and fall back to navigation
+                            }
+                            window.setTimeout(function () {
+                                if (!window.closed) {
+                                    window.location.assign(fallbackUrl);
+                                }
+                            }, 120);
+                        }
+                    });
+                })(closeButtons[c]);
             }
         }
 
