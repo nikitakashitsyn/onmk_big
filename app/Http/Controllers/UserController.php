@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\PatientAssignment;
 use App\Models\TestGroup;
 use App\Models\User;
 use App\Models\UserDoctor;
@@ -64,6 +65,7 @@ class UserController extends Controller
         $isAttendingDoctor = $viewer !== null && $viewer->hasRole(User::ROLE_DOC);
         $isAdmin = $viewer !== null && $viewer->hasRole(User::ROLE_ADMIN);
         $canViewCaregiver = $isAttendingDoctor || $isAdmin;
+        $canAssignTasks = $isAttendingDoctor || $isAdmin;
 
         $caregiver = [
             'name' => null,
@@ -80,13 +82,74 @@ class UserController extends Controller
             $hasCaregiver = $user->hasCaregiver();
         }
 
+        $testGroups = collect();
+        $patientAssignments = collect();
+
+        if ($canAssignTasks) {
+            $testGroups = TestGroup::withCount('tests')
+                ->orderBy('name')
+                ->get();
+
+            $patientAssignments = PatientAssignment::with(['testGroup', 'doctor'])
+                ->forPatient($user->id)
+                ->orderByDesc('created_at')
+                ->orderByDesc('id')
+                ->get();
+        }
+
         return view('users.show', compact(
             'user',
             'caregiver',
             'hasCaregiver',
             'isAttendingDoctor',
-            'canViewCaregiver'
+            'canViewCaregiver',
+            'canAssignTasks',
+            'testGroups',
+            'patientAssignments'
         ));
+    }
+
+    /**
+     * Сохранить персональное назначение упражнения (группы заданий) пациенту.
+     */
+    public function storeAssignment(Request $request, int $id)
+    {
+        $viewer = Auth::user();
+        if (!$viewer || !$viewer->hasRole(User::ROLE_DOC, User::ROLE_ADMIN)) {
+            abort(403);
+        }
+
+        $patient = User::findOrFail($id);
+
+        $validated = $request->validate([
+            'test_group_id' => ['required', 'integer', 'exists:test_groups,id'],
+            'repetitions_total' => ['required', 'integer', 'min:1', 'max:100'],
+            'doctor_comment' => ['nullable', 'string', 'max:1000'],
+        ], [
+            'test_group_id.required' => 'Выберите упражнение для назначения.',
+            'test_group_id.integer' => 'Выберите корректное упражнение из списка.',
+            'test_group_id.exists' => 'Выбранное упражнение не найдено.',
+            'repetitions_total.required' => 'Укажите количество повторений.',
+            'repetitions_total.integer' => 'Количество повторений должно быть целым числом.',
+            'repetitions_total.min' => 'Количество повторений должно быть не менее :min.',
+            'repetitions_total.max' => 'Количество повторений не должно превышать :max.',
+            'doctor_comment.max' => 'Комментарий врача не должен превышать :max символов.',
+        ]);
+
+        $rawComment = isset($validated['doctor_comment']) ? trim((string) $validated['doctor_comment']) : '';
+
+        PatientAssignment::create([
+            'patient_id' => $patient->id,
+            'doctor_id' => $viewer->id,
+            'test_group_id' => (int) $validated['test_group_id'],
+            'repetitions_total' => (int) $validated['repetitions_total'],
+            'status' => PatientAssignment::STATUS_PENDING,
+            'doctor_comment' => $rawComment !== '' ? $rawComment : null,
+        ]);
+
+        Session::flash('success', 'Задание успешно назначено пациенту.');
+
+        return redirect()->back();
     }
 
     /**
