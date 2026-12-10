@@ -19,6 +19,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register()
     {
+        if ($this->app->isLocal() && class_exists(\Barryvdh\LaravelIdeHelper\IdeHelperServiceProvider::class)) {
+            $this->app->register(\Barryvdh\LaravelIdeHelper\IdeHelperServiceProvider::class);
+        }
+
         Blade::if('roles', function (array $roles) {
             return Auth::check()
                 && array_intersect(Auth::user()->roles, $roles);
@@ -32,7 +36,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot()
     {
-        if (!app()->environment('local') && env('FORCE_HTTPS', true)) {
+        if (!app()->environment('local') && config('app.force_https', false)) {
             URL::forceScheme('https');
         }
         Paginator::useBootstrap();

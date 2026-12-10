@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration {
@@ -14,8 +15,14 @@ return new class extends Migration {
     {
         Schema::table('exams', function (Blueprint $table) {
             $table->integer('exercise_id')->nullable();
-            $table->integer('test_pack_id')->nullable()->change();
+            if (class_exists(\Doctrine\DBAL\Driver::class) || DB::getDriverName() !== 'mysql') {
+                $table->integer('test_pack_id')->nullable()->change();
+            }
         });
+
+        if (!class_exists(\Doctrine\DBAL\Driver::class) && DB::getDriverName() === 'mysql') {
+            DB::statement('ALTER TABLE `exams` MODIFY `test_pack_id` INT NULL');
+        }
     }
 
     /**

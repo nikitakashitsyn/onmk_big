@@ -1,0 +1,63 @@
+# Version control & editor artifacts
+.git
+.gitignore
+.gitattributes
+.editorconfig
+.styleci.yml
+.idea
+.vscode
+.phpstorm.meta.php
+_ide_helper.php
+_ide_helper_models.php
+
+# Local dependencies
+node_modules
+vendor
+.venv
+venv
+__pycache__
+*.pyc
+*.pyo
+composer.phar
+npm-debug.log
+yarn-error.log
+
+# Local environment & secrets
+.env
+.env.*
+!.env.example
+storage/*.key
+public/*.conf
+update_git.sh
+latest_git.head
+
+# Docker, docs & tests
+Dockerfile*
+docker-compose*.yml
+.dockerignore
+docs
+README.md
+tests
+phpunit.xml
+.phpunit.result.cache
+Homestead.json
+Homestead.yaml
+
+# Temporary & runtime files
+public/hot
+public/storage
+public/*.tar.gz
+public/*.sql.gz
+public/*.zip
+bootstrap/cache/*.php
+storage/logs/*.log
+storage/framework/cache/data/*
+storage/framework/sessions/*
+storage/framework/views/*
+storage/framework/testing/*
+database/dump
+*.sql
+*.sqlite
+*.log
+*.tmp
+*.swp

@@ -81,13 +81,17 @@ class Test extends Model
         $path = $this->questionAudioPath();
 
         if (!Storage::disk('public')->exists($path)) {
+            $apiKey = config('services.speechkit.api_key');
+            if (empty($apiKey)) {
+                return false;
+            }
 
             $result = false;
             $url = "https://tts.api.cloud.yandex.net/speech/v1/tts:synthesize";
 
             //dd((strip_tags($this->data['question']['text'])));
             $post = "text=" . (strip_tags($this->data['question']['text'])) . "&lang=ru-RU";
-            $headers = ['Authorization: Api-Key ' . env('SPEECHKIT_API_KEY')];
+            $headers = ['Authorization: Api-Key ' . $apiKey];
             $ch = curl_init();
 
             curl_setopt($ch, CURLOPT_AUTOREFERER, TRUE);
@@ -95,6 +99,8 @@ class Test extends Model
             curl_setopt($ch, CURLOPT_URL, $url);
             curl_setopt($ch, CURLOPT_FOLLOWLOCATION, TRUE);
             curl_setopt($ch, CURLOPT_HEADER, false);
+            curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 5);
+            curl_setopt($ch, CURLOPT_TIMEOUT, 10);
             if ($post !== false) {
                 curl_setopt($ch, CURLOPT_POST, 1);
                 curl_setopt($ch, CURLOPT_POSTFIELDS, $post);
