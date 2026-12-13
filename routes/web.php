@@ -85,6 +85,9 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/patients/add', [UserController::class, 'patientsAttach'])->name('patients.add');
     Route::post('/patients/add', [UserController::class, 'patientsStore'])->name('patients.add');
     Route::get('/patients/{id}', [UserController::class, 'show'])->name('patients.show');
+    Route::post('/patients/{id}/assignments', [UserController::class, 'storeAssignment'])
+        ->whereNumber('id')
+        ->name('patients.assignments.store');
 
 
     Route::get('/msg', [UserController::class, 'messageList'])->name('message.list');
