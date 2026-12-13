@@ -176,9 +176,20 @@ class HomeController extends Controller
             return redirect(route('testComplete', $examId));
         }
 
+        $next = ExamData::where('exam_id', $examId)
+            ->where('ended_at', 0)
+            ->where('id', '!=', $examTest->id)
+            ->first();
+
         $answers = !empty($test->data['answers']) ? collect($test->data['answers'])->shuffle() : collect();
 
-        return view('test.view')->with(['model' => $test, 'result' => $result, 'examTest' => $examTest, 'answers' => $answers]);
+        return view('test.view')->with([
+            'model' => $test,
+            'result' => $result,
+            'examTest' => $examTest,
+            'next' => $next,
+            'answers' => $answers,
+        ]);
 
     }
 

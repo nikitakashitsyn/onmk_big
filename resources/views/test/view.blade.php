@@ -7,7 +7,11 @@ use App\Models\Test;
 
 
 @section("title")
-    Проверка теста
+    @if(!empty($preview_mode))
+        Режим ознакомления — {{ $model->name ?? 'Проверка теста' }}
+    @else
+        Проверка теста
+    @endif
 @endsection
 
 @push('styles')
@@ -23,24 +27,42 @@ use App\Models\Test;
     @php
         $previewMode = !empty($preview_mode);
         if ($previewMode) {
+            $previewFallbackRoute = route('home');
+            if (Auth::check()) {
+                if (Auth::user()->hasRole(\App\Models\User::ROLE_ADMIN)) {
+                    $previewFallbackRoute = route('admin');
+                } elseif (Auth::user()->hasRole(\App\Models\User::ROLE_DOC)) {
+                    $previewFallbackRoute = route('patients_list');
+                }
+            }
             $previewPreviousUrl = url()->previous();
             $previewBackUrl = ($previewPreviousUrl
                 && $previewPreviousUrl !== url()->full()
                 && $previewPreviousUrl !== url()->current())
                 ? $previewPreviousUrl
-                : route('home');
+                : $previewFallbackRoute;
         }
     @endphp
 
     @if($previewMode)
-        <div class="test-preview-banner" role="region" aria-label="Режим предпросмотра для врача">
+        <div class="test-preview-banner" id="test-preview-banner" role="region" aria-label="Режим ознакомления (результаты не сохраняются)">
             <div class="test-preview-banner-content">
-                <div class="test-preview-banner-title">Режим предпросмотра для врача</div>
+                <div class="test-preview-banner-title">
+                    <svg class="test-preview-banner-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                        <circle cx="12" cy="12" r="3"></circle>
+                    </svg>
+                    <span>Режим ознакомления (результаты не сохраняются)</span>
+                </div>
                 <p class="test-preview-banner-text">
-                    Вы просматриваете задание глазами пациента. В этом режиме ответы и попытки не сохраняются в базу данных.
+                    Вы просматриваете задание глазами пациента. Выбранные ответы и попытки не записываются в базу данных.
                 </p>
             </div>
-            <a href="{{ $previewBackUrl }}" id="test-preview-back-btn" class="btn test-preview-back-btn">
+            <a href="{{ $previewBackUrl }}"
+               id="test-preview-back-btn"
+               class="btn test-preview-back-btn"
+               data-preview-close="true"
+               data-fallback-url="{{ $previewBackUrl }}">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
                     <line x1="19" y1="12" x2="5" y2="12"></line>
                     <polyline points="12 19 5 12 12 5"></polyline>
@@ -272,19 +294,42 @@ use App\Models\Test;
     @if($previewMode)
         <div id="test-preview-notice" class="test-preview-notice d-none" role="status" aria-live="polite" hidden>
             <span class="test-preview-notice-text" data-preview-notice-text>
-                Режим предпросмотра: ответ не сохраняется в базу данных
+                Режим ознакомления (результаты не сохраняются)
             </span>
         </div>
     @endif
 
     <div class="test-submit-wrap">
-        <button type="submit" id="test-submit-btn" class="btn test-submit-btn">
-            <span>Дальше</span>
-            <svg class="test-submit-arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                <line x1="5" y1="12" x2="19" y2="12"></line>
-                <polyline points="12 5 19 12 12 19"></polyline>
-            </svg>
-        </button>
+        @if($previewMode)
+            <a href="{{ $previewBackUrl }}"
+               id="test-preview-close-btn"
+               class="btn test-submit-btn test-preview-close-btn"
+               data-preview-close="true"
+               data-fallback-url="{{ $previewBackUrl }}">
+                <svg class="test-preview-close-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+                <span>Закрыть предпросмотр</span>
+            </a>
+        @else
+            @php
+                $hasNextQuestion = array_key_exists('next', get_defined_vars()) ? !empty($next) : true;
+            @endphp
+            <button type="submit" id="test-submit-btn" class="btn test-submit-btn">
+                <span>{{ $hasNextQuestion ? 'Дальше' : 'Завершить' }}</span>
+                @if($hasNextQuestion)
+                    <svg class="test-submit-arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                        <polyline points="12 5 19 12 12 19"></polyline>
+                    </svg>
+                @else
+                    <svg class="test-submit-check" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                        <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                @endif
+            </button>
+        @endif
     </div>
 
 
