@@ -51,6 +51,14 @@ class TestGroup extends Model
 
     public function getRandomTest($qty = 1)
     {
-        return Test::where('group_id', $this->id)->inRandomOrder()->limit($qty)->get();
+        return Test::where('group_id', $this->id)
+            ->whereNotNull('data')
+            ->inRandomOrder()
+            ->get()
+            ->filter(function (Test $test) {
+                return $test->isPlayable();
+            })
+            ->take($qty)
+            ->values();
     }
 }

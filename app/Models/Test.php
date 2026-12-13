@@ -64,20 +64,33 @@ class Test extends Model
 
     public function questionAudioPath()
     {
-        return 'tts/' . $this->id . '/' . md5($this->data['question']['text']) . '.ogg';
+        $text = (string) ($this->data['question']['text'] ?? '');
 
+        return 'tts/' . $this->id . '/' . md5($text) . '.ogg';
     }
 
     public function getQuestionAudioUrl()
     {
+        $text = trim((string) ($this->data['question']['text'] ?? ''));
+        if ($text === '') {
+            return null;
+        }
+
         $path = $this->questionAudioPath();
         if (Storage::disk('public')->exists($path)) {
-            return Storage::disk('public')->url($path);
+            return '/storage/' . ltrim($path, '/');
         }
+
+        return null;
     }
 
     public function updateQuestionTts()
     {
+        $rawText = trim(strip_tags((string) ($this->data['question']['text'] ?? '')));
+        if ($rawText === '') {
+            return false;
+        }
+
         $path = $this->questionAudioPath();
 
         if (!Storage::disk('public')->exists($path)) {
@@ -89,8 +102,10 @@ class Test extends Model
             $result = false;
             $url = "https://tts.api.cloud.yandex.net/speech/v1/tts:synthesize";
 
-            //dd((strip_tags($this->data['question']['text'])));
-            $post = "text=" . (strip_tags($this->data['question']['text'])) . "&lang=ru-RU";
+            $post = http_build_query([
+                'text' => $rawText,
+                'lang' => 'ru-RU',
+            ]);
             $headers = ['Authorization: Api-Key ' . $apiKey];
             $ch = curl_init();
 
@@ -108,18 +123,152 @@ class Test extends Model
             curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
 
             $response = curl_exec($ch);
-            if (curl_errno($ch)) {
-
-            }
-            if (curl_getinfo($ch, CURLINFO_HTTP_CODE) != 200) {
-
-            } else {
+            if (!curl_errno($ch) && curl_getinfo($ch, CURLINFO_HTTP_CODE) == 200 && $response !== false) {
                 Storage::disk('public')->put($path, $response);
                 $result = true;
             }
             curl_close($ch);
             return $result;
         }
+
+        return true;
+    }
+
+    /**
+     * Вернуть непустые варианты ответа в виде коллекции.
+     *
+     * @return \Illuminate\Support\Collection
+     */
+    public function validAnswersCollection()
+    {
+        $answers = $this->data['answers'] ?? null;
+        if (!is_iterable($answers)) {
+            return collect();
+        }
+
+        return collect($answers)->filter(function ($answer) {
+            if (!is_array($answer)) {
+                return false;
+            }
+            $text = trim((string) ($answer['text'] ?? ''));
+            $image = trim((string) ($answer['image'] ?? ''));
+
+            return $text !== '' || $image !== '';
+        })->values();
+    }
+
+    /**
+     * Проверить, пригодно ли задание для показа пациенту.
+     */
+    public function isPlayable(): bool
+    {
+        $data = $this->data;
+        if (!is_array($data)) {
+            return false;
+        }
+
+        $question = $data['question'] ?? [];
+        $qType = is_array($question) ? ($question['type'] ?? null) : null;
+        if (in_array($qType, ['audio_with_text', 'video_with_text'], true)
+            && trim((string) ($question['image'] ?? '')) === '') {
+            return false;
+        }
+
+        if ($this->type === self::TYPE_TABLES_SCHULTE) {
+            return !empty($data['schulte']) && is_array($data['schulte']);
+        }
+
+        return $this->validAnswersCollection()->isNotEmpty();
+    }
+
+    /**
+     * Оценить ответ пользователя и вернуть баллы, ошибки и статус.
+     *
+     * @param  mixed  $submittedAnswer
+     * @return array{points: float, errors: int, status: string}
+     */
+    public function evaluateAnswer($submittedAnswer): array
+    {
+        $points = 0.0;
+        $errors = 0;
+        $status = 'wrong';
+
+        if ($this->type === self::TYPE_TABLES_SCHULTE) {
+            if ($submittedAnswer === 'completed' || $submittedAnswer === 'Верно') {
+                return ['points' => 1.0, 'errors' => 0, 'status' => 'success'];
+            }
+
+            return ['points' => 0.0, 'errors' => 0, 'status' => 'wrong'];
+        }
+
+        $answers = $this->data['answers'] ?? null;
+        if (!is_iterable($answers)) {
+            return ['points' => 0.0, 'errors' => 0, 'status' => 'wrong'];
+        }
+
+        $normalize = static function ($value): string {
+            return mb_strtolower(trim((string) $value), 'UTF-8');
+        };
+
+        if (is_array($submittedAnswer)) {
+            foreach ($submittedAnswer as $submittedItem) {
+                $submittedStr = (string) $submittedItem;
+                foreach ($answers as $answer) {
+                    if (!is_array($answer)) {
+                        continue;
+                    }
+                    $ansText = (string) ($answer['text'] ?? '');
+                    $ansImage = trim((string) ($answer['image'] ?? ''));
+                    $isTextMatch = trim($ansText) !== '' && $ansText === $submittedStr;
+                    $isImageMatch = $ansImage !== '' && $ansImage === $submittedStr;
+
+                    if ($isTextMatch || $isImageMatch) {
+                        $mark = (float) str_replace(',', '.', (string) ($answer['mark'] ?? 0));
+                        if ($mark > 0) {
+                            $points += $mark;
+                        } else {
+                            $errors += 1;
+                        }
+                        break;
+                    }
+                }
+            }
+
+            if ($points > 0 && $errors === 0) {
+                $status = 'success';
+            }
+
+            return ['points' => $points, 'errors' => $errors, 'status' => $status];
+        }
+
+        $submittedStr = (string) $submittedAnswer;
+
+        foreach ($answers as $answer) {
+            if (!is_array($answer)) {
+                continue;
+            }
+            $mark = (float) str_replace(',', '.', (string) ($answer['mark'] ?? 0));
+            $ansText = (string) ($answer['text'] ?? '');
+            $ansImage = trim((string) ($answer['image'] ?? ''));
+
+            if ($this->type === self::TYPE_INPUT) {
+                $isTextMatch = trim($ansText) !== '' && $normalize($ansText) === $normalize($submittedStr);
+                $isImageMatch = false;
+            } else {
+                $isTextMatch = trim($ansText) !== '' && $ansText === $submittedStr;
+                $isImageMatch = $ansImage !== '' && $ansImage === $submittedStr;
+            }
+
+            if (($isTextMatch || $isImageMatch) && $mark > 0) {
+                $status = 'success';
+                $points += $mark;
+                break;
+            } elseif ($isTextMatch || $isImageMatch) {
+                $errors += 1;
+            }
+        }
+
+        return ['points' => $points, 'errors' => $errors, 'status' => $status];
     }
 
 }

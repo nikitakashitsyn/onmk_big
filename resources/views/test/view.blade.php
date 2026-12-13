@@ -96,11 +96,13 @@ use App\Models\Test;
                 $questionAudioPath = $hasTtsSource ? $model->getQuestionAudioUrl() : null;
                 $questionType = $model->data['question']['type'] ?? null;
                 $questionRawText = $model->data['question']['text'] ?? null;
-                $hasQuestionText = in_array($questionType, ['text', 'text_with_image', 'video_with_text', 'audio_with_text'])
+                $questionMediaPath = trim((string) ($model->data['question']['image'] ?? ''));
+                $hasQuestionText = ($questionType === null || $questionType === '' || in_array($questionType, ['text', 'text_with_image', 'video_with_text', 'audio_with_text'], true))
                     && trim((string) $questionRawText) !== '';
-                $hasQuestionImage = in_array($questionType, ['image', 'text_with_image'])
-                    && !empty($model->data['question']['image']);
-                $hasQuestionMediaAv = in_array($questionType, ['video_with_text', 'audio_with_text']);
+                $hasQuestionImage = ($questionType === null || $questionType === '' || in_array($questionType, ['image', 'text_with_image'], true))
+                    && $questionMediaPath !== '';
+                $hasQuestionMediaAv = in_array($questionType, ['video_with_text', 'audio_with_text'], true)
+                    && $questionMediaPath !== '';
             @endphp
 
             <div class="card test-question-card">
@@ -135,7 +137,7 @@ use App\Models\Test;
 
                     @if($hasQuestionImage)
                         <div class="test-question-media">
-                            <img src="{{$model->data['question']['image']}}"
+                            <img src="{{ $questionMediaPath }}"
                                  alt=""
                                  class="zoomable-image test-question-image-frame"
                                  data-lightbox="stimulus"
@@ -155,13 +157,9 @@ use App\Models\Test;
                     @endif
 
                     @if($hasQuestionMediaAv)
-                        @if(!empty($model->data['question']['image']))
-                            <div class="test-question-av">
-                                @include('test.audio_video')
-                            </div>
-                        @else
+                        <div class="test-question-av">
                             @include('test.audio_video')
-                        @endif
+                        </div>
                     @endif
 
                     @if($model->type === Test::TYPE_TABLES_SCHULTE)
@@ -175,6 +173,7 @@ use App\Models\Test;
         </div>
     @endif
 
+    @if($model->type !== Test::TYPE_TABLES_SCHULTE)
     @if($timeout)
         <div class="d-none hidden-answers" data-timeout="{{$timeout}}">
             @endif
@@ -193,67 +192,72 @@ use App\Models\Test;
 
                     <div class="form-group">
                         @if($model->type === Test::TYPE_CHOICE)
+                            @php
+                                $validAnswers = collect($answers ?? [])->filter(function ($item) {
+                                    if (!is_array($item)) {
+                                        return false;
+                                    }
+                                    $itemText = trim((string) ($item['text'] ?? ''));
+                                    $itemImage = trim((string) ($item['image'] ?? ''));
+                                    return $itemText !== '' || $itemImage !== '';
+                                })->values();
+                                $hasAnyImageAnswer = $validAnswers->contains(function ($item) {
+                                    return trim((string) ($item['image'] ?? '')) !== '';
+                                });
+                                $isMultipleChoice = isset($model->data['question']['multiple']) && (string) $model->data['question']['multiple'] === '1';
+                                $answerColClass = $hasAnyImageAnswer ? 'col-12 col-sm-6 col-md-4 test-answer-col' : 'col-sm-12 test-answer-col';
+                            @endphp
                             <div class="row test-answers-grid">
-                                @if(isset($answers))
-                                    @foreach($answers as $i=>$answer)
-                                        @if(isset($answer['image']))
-                                            @php
-                                                $answerText = trim((string) ($answer['text'] ?? ''));
-                                                $hasAnswerText = $answerText !== '';
-                                            @endphp
-                                            <div class="col-12 col-sm-6 col-md-4 test-answer-col">
-                                                <div class="card h-100 test-answer-card test-answer-card--image">
-                                                    <div class="test-answer-media">
-                                                        <img src="{{$answer['image']}}" alt=""
-                                                             class="img-thumbnail zoomable-image test-answer-img"
-                                                             data-lightbox="stimulus" tabindex="0" role="button"
-                                                             aria-label="Увеличить изображение">
-                                                    </div>
-                                                    @if(isset($model->data['question']['multiple']) && $model->data['question']['multiple'] == "1")
-                                                        <input class="test-answer-input" type="checkbox"
-                                                               id="customRadio{{$i}}"
-                                                               value="{{$answer['text'] ?? $answer['image']}}"
-                                                               name="answer[]">
-                                                    @else
-                                                        <input class="test-answer-input" type="radio"
-                                                               id="customRadio{{$i}}"
-                                                               value="{{$answer['text'] ?? $answer['image']}}"
-                                                               name="answer">
-                                                    @endif
-                                                    <label for="customRadio{{$i}}"
-                                                           class="test-answer-action"
-                                                           @if(!$hasAnswerText)
-                                                               data-default-label="Выбрать"
-                                                               data-selected-label="Выбрано"
-                                                           @endif>
-                                                        <span class="test-answer-indicator" aria-hidden="true"></span>
-                                                        <span class="test-answer-action-text">{{ $hasAnswerText ? $answer['text'] : 'Выбрать' }}</span>
-                                                    </label>
+                                @foreach($validAnswers as $i => $answer)
+                                    @php
+                                        $answerImage = trim((string) ($answer['image'] ?? ''));
+                                        $hasAnswerImage = $answerImage !== '';
+                                        $answerRawText = (string) ($answer['text'] ?? '');
+                                        $answerText = trim($answerRawText);
+                                        $hasAnswerText = $answerText !== '';
+                                        $answerValue = $hasAnswerText ? $answerRawText : $answerImage;
+                                    @endphp
+                                    @if($hasAnswerImage)
+                                        <div class="{{ $answerColClass }}">
+                                            <div class="card h-100 test-answer-card test-answer-card--image">
+                                                <div class="test-answer-media">
+                                                    <img src="{{ $answerImage }}" alt=""
+                                                         class="img-thumbnail zoomable-image test-answer-img"
+                                                         data-lightbox="stimulus" tabindex="0" role="button"
+                                                         aria-label="Увеличить изображение">
                                                 </div>
+                                                <input class="test-answer-input"
+                                                       type="{{ $isMultipleChoice ? 'checkbox' : 'radio' }}"
+                                                       id="customRadio{{ $i }}"
+                                                       value="{{ $answerValue }}"
+                                                       name="{{ $isMultipleChoice ? 'answer[]' : 'answer' }}">
+                                                <label for="customRadio{{ $i }}"
+                                                       class="test-answer-action"
+                                                       @if(!$hasAnswerText)
+                                                           data-default-label="Выбрать"
+                                                           data-selected-label="Выбрано"
+                                                       @endif>
+                                                    <span class="test-answer-indicator" aria-hidden="true"></span>
+                                                    <span class="test-answer-action-text">{{ $hasAnswerText ? $answerRawText : 'Выбрать' }}</span>
+                                                </label>
                                             </div>
-                                        @else
-                                            <div class="col-sm-12 test-answer-col">
-                                                <div class="card test-answer-card test-answer-card--text">
-                                                    @if(isset($model->data['question']['multiple']) && $model->data['question']['multiple'] == "1")
-                                                        <input class="test-answer-input" type="checkbox"
-                                                               id="customRadio{{$i}}"
-                                                               value="{{$answer['text']}}"
-                                                               name="answer[]">
-                                                    @else
-                                                        <input class="test-answer-input" type="radio"
-                                                               id="customRadio{{$i}}"
-                                                               value="{{$answer['text']}}"
-                                                               name="answer">
-                                                    @endif
-                                                    <label for="customRadio{{$i}}" class="test-answer-label">
-                                                        <span class="test-answer-indicator" aria-hidden="true"></span>
-                                                        <span class="test-answer-text">{{$answer['text']}}</span>
-                                                    </label>
-                                                </div>
+                                        </div>
+                                    @else
+                                        <div class="{{ $answerColClass }}">
+                                            <div class="card {{ $hasAnyImageAnswer ? 'h-100 ' : '' }}test-answer-card test-answer-card--text">
+                                                <input class="test-answer-input"
+                                                       type="{{ $isMultipleChoice ? 'checkbox' : 'radio' }}"
+                                                       id="customRadio{{ $i }}"
+                                                       value="{{ $answerValue }}"
+                                                       name="{{ $isMultipleChoice ? 'answer[]' : 'answer' }}">
+                                                <label for="customRadio{{ $i }}" class="test-answer-label">
+                                                    <span class="test-answer-indicator" aria-hidden="true"></span>
+                                                    <span class="test-answer-text">{{ $answerRawText }}</span>
+                                                </label>
                                             </div>
-                                        @endif
-                                    @endforeach
-                                @endif
+                                        </div>
+                                    @endif
+                                @endforeach
                             </div>
                         @endif
 
@@ -268,6 +272,7 @@ use App\Models\Test;
             </div>
             @if($timeout)
         </div>
+    @endif
     @endif
     @if($previewMode)
         <div id="test-preview-notice" class="test-preview-notice d-none" role="status" aria-live="polite" hidden>

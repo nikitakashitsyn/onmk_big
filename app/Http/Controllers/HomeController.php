@@ -6,6 +6,7 @@ use App\Models\Exam;
 use App\Models\ExamData;
 use App\Models\Exercise;
 use App\Models\PatientAssignment;
+use App\Models\Test;
 use App\Models\TestGroup;
 use App\Models\TestPack;
 use App\Models\UserTest;
@@ -77,12 +78,15 @@ class HomeController extends Controller
         $exam->status = 'created';
         $exam->save();
 
-        $testPack = TestPack::findOrFail($testPackId);
-        foreach ($testPack->tests as $test) {
+        $testPack = TestPack::with('tests.test')->findOrFail($testPackId);
+        foreach ($testPack->tests as $packTest) {
+            if (!$packTest->test) {
+                continue;
+            }
             $examData = new ExamData();
             $examData->exam_id = $exam->id;
-            $examData->test_id = $test->test_id;
-            $examData->question = (array)$test->data;
+            $examData->test_id = $packTest->test_id;
+            $examData->question = (array) ($packTest->test->data ?? []);
             $examData->answer = [];
             $examData->started_at = 0;
             $examData->ended_at = 0;
@@ -100,15 +104,18 @@ class HomeController extends Controller
 
         $exam = Exam::findOrFail($examId);
 
-        if ($questionId = $request->post('question_id')) {
-            $answer = $request->post('answer') ?? [];
+        if ($request->post('question_id')) {
+            $submittedAnswer = $request->post('answer');
+            $examData = ExamData::where('exam_id', $examId)
+                ->findOrFail($request->post('exam_data_id'));
+            $test = $examData->test;
 
-            $examData = ExamData::findOrFail($request->post('exam_data_id'));
-            $examData->answer = $answer;
+            $isSchulte = $test && $test->type === Test::TYPE_TABLES_SCHULTE;
+            $hasSubmittedAnswer = $isSchulte
+                || ($submittedAnswer !== null && $submittedAnswer !== '' && $submittedAnswer !== []);
 
-            $status = false;
-
-            if ($request->post('answer')) {
+            if ($hasSubmittedAnswer) {
+                $examData->answer = $submittedAnswer ?? ($isSchulte ? 'skipped' : []);
 
                 if ($examData->ended_at == 0) {
                     $examData->ended_at = time();
@@ -118,50 +125,30 @@ class HomeController extends Controller
                     $examData->elapsed_time = $examData->ended_at - $examData->started_at;
                 }
 
-                $examTest = ExamData::where('exam_id', $examId)->where('ended_at', 0)->first();
-                $test = $examTest ? $examTest->test : $examData->test;
+                $evaluation = $test
+                    ? $test->evaluateAnswer($submittedAnswer)
+                    : ['points' => 0.0, 'errors' => 0, 'status' => 'wrong'];
 
-                $points = 0;
-                $errors = 0;
-
-                if (!empty($test->data['answers']) && is_iterable($test->data['answers'])) {
-                    foreach ($test->data['answers'] as $answer) {
-                        $mark = (float) (str_replace(',', '.', $answer['mark'] ?? 0));
-
-                        if (is_array($request->answer)) {
-                            foreach ($request->answer as $a) {
-                                if (isset($answer['text']) && $answer['text'] === $a) {
-                                    if ($mark > 0) {
-                                        $points += $mark;
-                                    } else {
-                                        $errors += 1;
-                                    }
-                                }
-                            }
-                        } else {
-                            $isTextMatch = isset($answer['text']) && $answer['text'] === $request->answer;
-                            $isImageMatch = !empty($answer['image']) && $answer['image'] === $request->answer;
-
-                            if (($isTextMatch || $isImageMatch) && $mark > 0) {
-                                $status = true;
-                                $points += $mark;
-                                break;
-                            } else if ($isTextMatch) {
-                                $errors += 1;
-                            }
-                        }
-                    }
+                $points = $evaluation['points'];
+                $errors = $evaluation['errors'];
+                if ($isSchulte) {
+                    $errors = max($errors, (int) $request->post('schulte_errors', 0));
                 }
+
+                $examData->points = $points;
+                $examData->penalty_points = $errors;
+                $examData->save();
             }
-
-            $examData->points = $points;
-            $examData->penalty_points = $errors;
-
-            $examData->save();
         }
 
-
-        $examTest = ExamData::where('exam_id', $examId)->where('ended_at', 0)->first();
+        $examTest = null;
+        while ($candidate = ExamData::where('exam_id', $examId)->where('ended_at', 0)->first()) {
+            if ($candidate->test) {
+                $examTest = $candidate;
+                break;
+            }
+            $candidate->update(['ended_at' => time()]);
+        }
 
         if ($examTest) {
             $test = $examTest->test;
@@ -176,7 +163,7 @@ class HomeController extends Controller
             return redirect(route('testComplete', $examId));
         }
 
-        $answers = !empty($test->data['answers']) ? collect($test->data['answers'])->shuffle() : collect();
+        $answers = $test->validAnswersCollection()->shuffle();
 
         return view('test.view')->with(['model' => $test, 'result' => $result, 'examTest' => $examTest, 'answers' => $answers]);
 

@@ -37,9 +37,7 @@ class PreviewController extends Controller
 
         try {
             $model = Test::findOrFail($id);
-            $answers = !empty($model->data['answers']) && is_iterable($model->data['answers'])
-                ? collect($model->data['answers'])
-                : collect();
+            $answers = $model->validAnswersCollection();
 
             $html = view('test.view', [
                 'model' => $model,

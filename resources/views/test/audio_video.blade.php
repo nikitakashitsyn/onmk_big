@@ -1,9 +1,11 @@
 @if($model->data['question']['type'] === 'video_with_text')
-    <video src="{{$model->data['question']['image']}}"></video>
+    @if(!empty($model->data['question']['image']))
+        <video controls preload="metadata" playsinline style="max-width: 100%; height: auto;" src="{{$model->data['question']['image']}}"></video>
+    @endif
 @endif
 
 @if($model->data['question']['type'] === 'audio_with_text')
-    @if(isset($model->data['question']['image']))
+    @if(!empty($model->data['question']['image']))
         <div class="test-audio-player" data-test-audio-player>
             <audio class="test-audio-native" preload="metadata" src="{{$model->data['question']['image']}}"></audio>
             <div class="test-audio-controls">
@@ -69,5 +71,7 @@
 @endif
 
 @push('javascript')
-    $('video').mediaelementplayer();
+    if (window.jQuery && $.fn.mediaelementplayer) {
+        $('video').mediaelementplayer();
+    }
 @endpush

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\admin;
 use App\Http\Controllers\Controller;
 use App\Models\Test;
 use App\Models\TestGroup;
+use App\Models\TestPackTest;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -15,7 +16,10 @@ class TestController extends Controller
 {
     public function destroy($id)
     {
-        Test::find($id)->delete();
+        TestPackTest::where('test_id', $id)->delete();
+        if ($test = Test::find($id)) {
+            $test->delete();
+        }
         return back();
     }
 
@@ -53,39 +57,18 @@ class TestController extends Controller
         $points = 0;
         $errors = 0;
 
-        if ($request->post('answer')) {
-            $result['status'] = 'wrong';
-
-            if (!empty($test->data['answers']) && is_iterable($test->data['answers'])) {
-                foreach ($test->data['answers'] as $answer) {
-                    $mark = (float) (str_replace(',', '.', $answer['mark'] ?? 0));
-
-                    if (is_array($request->answer)) {
-                        foreach ($request->answer as $a) {
-                            if (isset($answer['text']) && $answer['text'] === $a) {
-                                if ($mark > 0) {
-                                    $points += $mark;
-                                } else {
-                                    $errors += 1;
-                                }
-                            }
-                        }
-
-                    } else {
-                        if (isset($answer['text']) && $answer['text'] === $request->answer) {
-                            if ($mark > 0) {
-                                $points += $mark;
-                                $result['status'] = 'success';
-                            } else {
-                                $errors += 1;
-                            }
-                        }
-                    }
-                }
+        $submittedAnswer = $request->post('answer');
+        if ($request->isMethod('post') && $submittedAnswer !== null && $submittedAnswer !== '' && $submittedAnswer !== []) {
+            $evaluation = $test->evaluateAnswer($submittedAnswer);
+            $points = $evaluation['points'];
+            $errors = $evaluation['errors'];
+            if ($test->type === Test::TYPE_TABLES_SCHULTE) {
+                $errors = max($errors, (int) $request->post('schulte_errors', 0));
             }
+            $result['status'] = $evaluation['status'];
         }
 
-        $answers = !empty($test->data['answers']) ? collect($test->data['answers'])->shuffle() : collect();
+        $answers = $test->validAnswersCollection()->shuffle();
 
         return view('test.view')->with(['model' => $test, 'result' => $result, 'answers' => $answers, 'points' => $points, 'errors' => $errors]);
     }
