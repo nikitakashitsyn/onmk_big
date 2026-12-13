@@ -53,7 +53,33 @@ class TestController extends Controller
         $points = 0;
         $errors = 0;
 
-        if ($request->post('answer')) {
+        if ($test->type === Test::TYPE_TABLES_SCHULTE && ($request->has('schulte_result') || $request->has('answer'))) {
+            $rawPayload = $request->input('schulte_result') ?? $request->input('answer');
+            if (is_string($rawPayload)) {
+                $decoded = json_decode($rawPayload, true);
+                if (is_array($decoded)) {
+                    $rawPayload = $decoded;
+                }
+            }
+
+            if (is_array($rawPayload) && !empty($rawPayload['completed'])) {
+                $points = 1;
+                $errors = isset($rawPayload['errors']) && is_numeric($rawPayload['errors'])
+                    ? max(0, (int) $rawPayload['errors'])
+                    : 0;
+                $result = ['status' => 'success'];
+
+                if ($request->expectsJson() || $request->ajax()) {
+                    return response()->json([
+                        'ok' => true,
+                        'mode' => 'admin_test',
+                        'points' => $points,
+                        'errors' => $errors,
+                        'total_time_ms' => isset($rawPayload['total_time_ms']) ? (float) $rawPayload['total_time_ms'] : 0,
+                    ]);
+                }
+            }
+        } elseif ($request->post('answer')) {
             $result['status'] = 'wrong';
 
             if (!empty($test->data['answers']) && is_iterable($test->data['answers'])) {

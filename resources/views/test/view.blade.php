@@ -178,6 +178,7 @@ use App\Models\Test;
     @if($timeout)
         <div class="d-none hidden-answers" data-timeout="{{$timeout}}">
             @endif
+            @if($model->type !== Test::TYPE_TABLES_SCHULTE)
             <div class="card">
                 <div class="card-header">
                     <h3 class="card-title">
@@ -266,6 +267,7 @@ use App\Models\Test;
                     </div>
                 </div>
             </div>
+            @endif
             @if($timeout)
         </div>
     @endif
@@ -277,7 +279,7 @@ use App\Models\Test;
         </div>
     @endif
 
-    <div class="test-submit-wrap">
+    <div id="test-submit-wrap" class="test-submit-wrap @if($model->type === Test::TYPE_TABLES_SCHULTE && !$previewMode) d-none @endif">
         <button type="submit" id="test-submit-btn" class="btn test-submit-btn">
             <span>Дальше</span>
             <svg class="test-submit-arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">

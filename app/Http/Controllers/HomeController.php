@@ -100,70 +100,159 @@ class HomeController extends Controller
 
         $exam = Exam::findOrFail($examId);
 
-        if ($questionId = $request->post('question_id')) {
-            $answer = $request->post('answer') ?? [];
+        if ($questionId = $request->input('question_id')) {
+            $examData = ExamData::where('exam_id', $examId)->findOrFail($request->input('exam_data_id'));
+            $currentTest = $examData->test;
 
-            $examData = ExamData::findOrFail($request->post('exam_data_id'));
-            $examData->answer = $answer;
-
-            $status = false;
-
-            if ($request->post('answer')) {
-
-                if ($examData->ended_at == 0) {
-                    $examData->ended_at = time();
+            if ($currentTest && $currentTest->type === \App\Models\Test::TYPE_TABLES_SCHULTE) {
+                $rawPayload = $request->input('schulte_result') ?? $request->input('answer');
+                if (is_string($rawPayload)) {
+                    $decoded = json_decode($rawPayload, true);
+                    if (is_array($decoded)) {
+                        $rawPayload = $decoded;
+                    }
                 }
 
-                if ($examData->started_at > 0 && $examData->ended_at > 0) {
-                    $examData->elapsed_time = $examData->ended_at - $examData->started_at;
+                if (is_array($rawPayload) && !empty($rawPayload['completed'])) {
+                    $intervals = [];
+                    if (!empty($rawPayload['intervals_ms']) && is_iterable($rawPayload['intervals_ms'])) {
+                        foreach ($rawPayload['intervals_ms'] as $iv) {
+                            if (is_numeric($iv) && (float) $iv >= 0) {
+                                $intervals[] = round((float) $iv, 2);
+                            }
+                        }
+                    }
+
+                    $clicks = [];
+                    if (!empty($rawPayload['clicks']) && is_iterable($rawPayload['clicks'])) {
+                        foreach ($rawPayload['clicks'] as $item) {
+                            if (is_array($item) && isset($item['value'], $item['interval_ms'])) {
+                                $clicks[] = [
+                                    'step' => isset($item['step']) ? (int) $item['step'] : (count($clicks) + 1),
+                                    'value' => (int) $item['value'],
+                                    'interval_ms' => round(max(0, (float) $item['interval_ms']), 2),
+                                    'elapsed_ms' => isset($item['elapsed_ms']) && is_numeric($item['elapsed_ms'])
+                                        ? round(max(0, (float) $item['elapsed_ms']), 2)
+                                        : null,
+                                ];
+                            }
+                        }
+                    }
+
+                    $totalCells = isset($rawPayload['total_cells']) && (int) $rawPayload['total_cells'] > 0
+                        ? (int) $rawPayload['total_cells']
+                        : max(count($intervals), 36);
+
+                    $totalTimeMs = isset($rawPayload['total_time_ms']) && is_numeric($rawPayload['total_time_ms'])
+                        ? round(max(0, (float) $rawPayload['total_time_ms']), 2)
+                        : round(array_sum($intervals), 2);
+
+                    $errors = isset($rawPayload['errors']) && is_numeric($rawPayload['errors'])
+                        ? max(0, (int) $rawPayload['errors'])
+                        : 0;
+
+                    $points = 1;
+
+                    $examData->answer = [
+                        'type' => \App\Models\Test::TYPE_TABLES_SCHULTE,
+                        'matrix_size' => '6x6',
+                        'total_cells' => $totalCells,
+                        'completed' => true,
+                        'total_time_ms' => $totalTimeMs,
+                        'total_time_sec' => round($totalTimeMs / 1000, 3),
+                        'avg_interval_ms' => $totalCells > 0 ? round($totalTimeMs / $totalCells, 2) : 0,
+                        'errors' => $errors,
+                        'intervals_ms' => $intervals,
+                        'clicks' => $clicks,
+                    ];
+
+                    if ($examData->ended_at == 0) {
+                        $examData->ended_at = time();
+                    }
+
+                    $examData->elapsed_time = $totalTimeMs > 0
+                        ? max(1, (int) round($totalTimeMs / 1000))
+                        : (($examData->started_at > 0 && $examData->ended_at > 0)
+                            ? max(1, $examData->ended_at - $examData->started_at)
+                            : 1);
+
+                    $examData->points = $points;
+                    $examData->penalty_points = $errors;
+                    $examData->save();
                 }
+            } else {
+                $answer = $request->input('answer') ?? [];
+                $examData->answer = $answer;
 
-                $examTest = ExamData::where('exam_id', $examId)->where('ended_at', 0)->first();
-                $test = $examTest ? $examTest->test : $examData->test;
+                $status = false;
 
-                $points = 0;
-                $errors = 0;
+                if ($request->input('answer')) {
 
-                if (!empty($test->data['answers']) && is_iterable($test->data['answers'])) {
-                    foreach ($test->data['answers'] as $answer) {
-                        $mark = (float) (str_replace(',', '.', $answer['mark'] ?? 0));
+                    if ($examData->ended_at == 0) {
+                        $examData->ended_at = time();
+                    }
 
-                        if (is_array($request->answer)) {
-                            foreach ($request->answer as $a) {
-                                if (isset($answer['text']) && $answer['text'] === $a) {
-                                    if ($mark > 0) {
-                                        $points += $mark;
-                                    } else {
-                                        $errors += 1;
+                    if ($examData->started_at > 0 && $examData->ended_at > 0) {
+                        $examData->elapsed_time = $examData->ended_at - $examData->started_at;
+                    }
+
+                    $examTest = ExamData::where('exam_id', $examId)->where('ended_at', 0)->first();
+                    $test = $examTest ? $examTest->test : $examData->test;
+
+                    $points = 0;
+                    $errors = 0;
+
+                    if (!empty($test->data['answers']) && is_iterable($test->data['answers'])) {
+                        foreach ($test->data['answers'] as $answerItem) {
+                            $mark = (float) (str_replace(',', '.', $answerItem['mark'] ?? 0));
+
+                            if (is_array($request->answer)) {
+                                foreach ($request->answer as $a) {
+                                    if (isset($answerItem['text']) && $answerItem['text'] === $a) {
+                                        if ($mark > 0) {
+                                            $points += $mark;
+                                        } else {
+                                            $errors += 1;
+                                        }
                                     }
                                 }
-                            }
-                        } else {
-                            $isTextMatch = isset($answer['text']) && $answer['text'] === $request->answer;
-                            $isImageMatch = !empty($answer['image']) && $answer['image'] === $request->answer;
+                            } else {
+                                $isTextMatch = isset($answerItem['text']) && $answerItem['text'] === $request->answer;
+                                $isImageMatch = !empty($answerItem['image']) && $answerItem['image'] === $request->answer;
 
-                            if (($isTextMatch || $isImageMatch) && $mark > 0) {
-                                $status = true;
-                                $points += $mark;
-                                break;
-                            } else if ($isTextMatch) {
-                                $errors += 1;
+                                if (($isTextMatch || $isImageMatch) && $mark > 0) {
+                                    $status = true;
+                                    $points += $mark;
+                                    break;
+                                } else if ($isTextMatch) {
+                                    $errors += 1;
+                                }
                             }
                         }
                     }
                 }
+
+                $examData->points = $points;
+                $examData->penalty_points = $errors;
+
+                $examData->save();
             }
-
-            $examData->points = $points;
-            $examData->penalty_points = $errors;
-
-            $examData->save();
         }
 
 
         $examTest = ExamData::where('exam_id', $examId)->where('ended_at', 0)->first();
 
         if ($examTest) {
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json([
+                    'ok' => true,
+                    'completed_exam' => false,
+                    'exam_data_id' => isset($examData) ? $examData->id : null,
+                    'next_exam_data_id' => $examTest->id,
+                    'redirect_url' => route('runExam', $examId),
+                ]);
+            }
+
             $test = $examTest->test;
 
             if (empty($examTest->started_at)) {
@@ -173,6 +262,16 @@ class HomeController extends Controller
         } else {
             $exam->status = 'ended';
             $exam->update();
+
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json([
+                    'ok' => true,
+                    'completed_exam' => true,
+                    'exam_data_id' => isset($examData) ? $examData->id : null,
+                    'redirect_url' => route('testComplete', $examId),
+                ]);
+            }
+
             return redirect(route('testComplete', $examId));
         }
 
