@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Providers\RouteServiceProvider;
+use App\Services\LoginAuthenticator;
 use Illuminate\Foundation\Auth\AuthenticatesUsers;
+use Illuminate\Http\Request;
 
 class LoginController extends Controller
 {
@@ -36,5 +38,46 @@ class LoginController extends Controller
     public function __construct()
     {
         $this->middleware('guest')->except('logout');
+    }
+
+    public function username(): string
+    {
+        return 'login';
+    }
+
+    protected function validateLogin(Request $request): void
+    {
+        $authenticator = app(LoginAuthenticator::class);
+        $identifier = $authenticator->resolveIdentifier($request);
+        if ($identifier !== '' && !$request->filled('login')) {
+            $request->merge(['login' => $identifier]);
+        }
+
+        $request->validate([
+            $this->username() => ['required', 'string', 'max:255'],
+            'password' => ['required', 'string'],
+        ]);
+    }
+
+    protected function attemptLogin(Request $request): bool
+    {
+        $authenticator = app(LoginAuthenticator::class);
+        $identifier = $authenticator->resolveIdentifier($request);
+
+        return $authenticator->attempt(
+            $identifier,
+            (string) $request->input('password', ''),
+            $request->boolean('remember')
+        ) !== null;
+    }
+
+    protected function throttleKey(Request $request): string
+    {
+        return app(LoginAuthenticator::class)->throttleKey($request);
+    }
+
+    protected function authenticated(Request $request, $user)
+    {
+        return app(LoginAuthenticator::class)->redirectForUser($user);
     }
 }

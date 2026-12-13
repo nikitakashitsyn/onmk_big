@@ -20,3 +20,6 @@ yarn-error.log
 /public/*.tar.gz
 /public/*.sql.gz
 /public/*.zip
+/storage/app/users_export*.json
+/database/dump/users_export*.json
+users_export*.json

@@ -51,15 +51,27 @@
         <div class="card-body login-card-body">
             <form action="/login" method="post">
                 <div class="input-group mb-3">
-                    <input type="text" name='login' class="form-control" placeholder="Логин">
+                    <input type="text"
+                           name="login"
+                           value="{{ old('login') }}"
+                           class="form-control @error('login') is-invalid @enderror"
+                           placeholder="Логин или Email"
+                           autocomplete="username"
+                           autofocus
+                           required>
                     <div class="input-group-append">
                         <div class="input-group-text">
-                            <span class="fas fa-envelope"></span>
+                            <span class="fas fa-user"></span>
                         </div>
                     </div>
                 </div>
                 <div class="input-group mb-3">
-                    <input type="password" name="password" class="form-control" placeholder="Пароль">
+                    <input type="password"
+                           name="password"
+                           class="form-control @error('password') is-invalid @enderror"
+                           placeholder="Пароль"
+                           autocomplete="current-password"
+                           required>
                     <div class="input-group-append">
                         <div class="input-group-text">
                             <span class="fas fa-lock"></span>
@@ -68,6 +80,12 @@
                 </div>
                 <div class="row">
                     <div class="col-8">
+                        <div class="icheck-primary">
+                            <input type="checkbox" id="remember" name="remember" value="1" {{ old('remember') ? 'checked' : '' }}>
+                            <label for="remember">
+                                Запомнить меня
+                            </label>
+                        </div>
                     </div>
                     <!-- /.col -->
                     <div class="col-4">

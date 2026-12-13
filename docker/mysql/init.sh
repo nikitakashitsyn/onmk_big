@@ -12,6 +12,19 @@
         exit 0
     fi
 
+    EXISTING_USERS_COUNT="$(
+        MYSQL_PWD="${MYSQL_ROOT_PASSWORD:-}" mysql \
+            --protocol=socket \
+            -u root \
+            -h localhost \
+            --socket="$MYSQL_SOCKET" \
+            -N -s -e "SELECT IFNULL((SELECT COUNT(*) FROM \`${TARGET_DB}\`.\`users\`), 0)" 2>/dev/null || echo 0
+    )"
+    if [ "${EXISTING_USERS_COUNT:-0}" -gt 0 ]; then
+        echo "[onmk-db] Table '${TARGET_DB}.users' already contains ${EXISTING_USERS_COUNT} row(s); skipping dump import to prevent overwriting accounts."
+        exit 0
+    fi
+
     echo "[onmk-db] Importing SQL dump from $DUMP_ZIP into database '$TARGET_DB'..."
 
     MYSQL_PWD="${MYSQL_ROOT_PASSWORD:-}" unzip -p "$DUMP_ZIP" '*.sql' | \
