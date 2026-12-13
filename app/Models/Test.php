@@ -62,16 +62,26 @@ class Test extends Model
         return self::TYPES[$this->type] ?? null;
     }
 
+    public function getQuestionTtsText(): string
+    {
+        $ttsText = $this->data['question']['tts_text'] ?? null;
+        if (is_string($ttsText) && trim($ttsText) !== '') {
+            return $ttsText;
+        }
+
+        return (string) ($this->data['question']['text'] ?? '');
+    }
+
     public function questionAudioPath()
     {
-        $text = (string) ($this->data['question']['text'] ?? '');
+        $text = $this->getQuestionTtsText();
 
         return 'tts/' . $this->id . '/' . md5($text) . '.ogg';
     }
 
     public function getQuestionAudioUrl()
     {
-        $text = trim((string) ($this->data['question']['text'] ?? ''));
+        $text = trim($this->getQuestionTtsText());
         if ($text === '') {
             return null;
         }
@@ -86,7 +96,7 @@ class Test extends Model
 
     public function updateQuestionTts()
     {
-        $rawText = trim(strip_tags((string) ($this->data['question']['text'] ?? '')));
+        $rawText = trim(strip_tags($this->getQuestionTtsText()));
         if ($rawText === '') {
             return false;
         }

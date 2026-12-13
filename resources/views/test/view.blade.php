@@ -91,7 +91,7 @@ use App\Models\Test;
 
 
             @php
-                $hasTtsSource = !empty($model->data['question']['text']);
+                $hasTtsSource = trim($model->getQuestionTtsText()) !== '';
                 $tts = $hasTtsSource ? $model->updateQuestionTts() : false;
                 $questionAudioPath = $hasTtsSource ? $model->getQuestionAudioUrl() : null;
                 $questionType = $model->data['question']['type'] ?? null;

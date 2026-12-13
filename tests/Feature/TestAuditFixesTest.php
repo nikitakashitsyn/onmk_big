@@ -9,7 +9,9 @@ use App\Models\TestGroup;
 use App\Models\TestPack;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class TestAuditFixesTest extends TestCase
@@ -278,5 +280,160 @@ class TestAuditFixesTest extends TestCase
             ->count();
 
         $this->assertSame(0, $orphans);
+    }
+
+    public function test_auditory_memory_tests_hide_words_from_screen_and_preserve_tts_audio(): void
+    {
+        $auditoryTestIds = [
+            297, 298, 299, 300, 301, 302, 303, 304, 305, 306,
+            373, 376, 377, 378, 379, 380, 381, 382, 383,
+            374, 384, 397, 398, 399, 400, 401, 402, 403, 420, 425, 428, 430,
+        ];
+
+        $cachedTtsIds = [297, 300, 302, 304, 306, 373, 374, 379, 380, 381, 382, 384, 399, 428];
+
+        $shortInstruction = 'Послушайте слова. Запомните их и найдите затем в списке.';
+        $tenWordsInstruction = 'Сейчас прозвучат 10 слов. Послушайте внимательно. После сигнала слова, которые запомнили, найдите в списке и отметьте в любом порядке.';
+
+        $tests = Test::whereIn('id', $auditoryTestIds)->orderBy('id')->get();
+        $this->assertCount(32, $tests);
+
+        foreach ($tests as $test) {
+            $expectedInstruction = ((int) $test->group_id === 30) ? $tenWordsInstruction : $shortInstruction;
+            $screenText = $test->data['question']['text'] ?? '';
+            $ttsText = $test->data['question']['tts_text'] ?? '';
+
+            $this->assertSame($expectedInstruction, $screenText, "Test #{$test->id} leaked words in question.text");
+            $this->assertStringStartsWith($expectedInstruction, $ttsText, "Test #{$test->id} lost instruction in question.tts_text");
+            $this->assertSame($ttsText, $test->getQuestionTtsText());
+
+            $spokenWordsTail = trim(mb_substr($ttsText, mb_strlen($expectedInstruction, 'UTF-8'), null, 'UTF-8'));
+            $this->assertNotSame('', $spokenWordsTail, "Test #{$test->id} tts_text has no words after instruction");
+
+            $matchedCorrectWords = 0;
+            foreach (($test->data['answers'] ?? []) as $answer) {
+                if ((float) str_replace(',', '.', (string) ($answer['mark'] ?? 0)) > 0) {
+                    $word = trim((string) ($answer['text'] ?? ''));
+                    if ($word !== '' && mb_stripos($spokenWordsTail, $word, 0, 'UTF-8') !== false) {
+                        $matchedCorrectWords++;
+                    }
+                }
+            }
+            $this->assertGreaterThan(0, $matchedCorrectWords, "Test #{$test->id} has no target words in tts_text tail");
+        }
+
+        foreach ($cachedTtsIds as $id) {
+            $test = Test::findOrFail($id);
+            $audioPath = $test->questionAudioPath();
+            $this->assertTrue(
+                Storage::disk('public')->exists($audioPath),
+                "Cached TTS .ogg missing for Test #{$id} at {$audioPath}"
+            );
+            $this->assertSame('/storage/' . $audioPath, $test->getQuestionAudioUrl());
+        }
+    }
+
+    public function test_auditory_memory_views_hide_words_and_render_tts_audio(): void
+    {
+        $user = $this->createPatientUser();
+
+        foreach ([297, 380, 374, 428] as $testId) {
+            [$exam, $examData, $test] = $this->createExamWithTest($user, $testId);
+
+            $response = $this->actingAs($user)->get(route('runExam', $exam->id));
+            $response->assertStatus(200);
+
+            $html = $response->getContent();
+            $expectedAudioUrl = $test->getQuestionAudioUrl();
+            $this->assertNotNull($expectedAudioUrl);
+            $response->assertSee('id="playQuestion"', false);
+            $response->assertSee('data-path="' . $expectedAudioUrl . '"', false);
+
+            $this->assertSame(1, preg_match('/<div class="test-question-prompt">\s*<p>(.*?)<\/p>\s*<\/div>/su', $html, $promptMatches));
+            $promptText = trim(html_entity_decode(strip_tags($promptMatches[1]), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+
+            $this->assertSame($test->data['question']['text'], $promptText);
+
+            $correctWords = $test->validAnswersCollection()
+                ->filter(fn ($ans) => (float) str_replace(',', '.', (string) ($ans['mark'] ?? 0)) > 0)
+                ->pluck('text')
+                ->map(fn ($w) => trim((string) $w))
+                ->filter(fn ($w) => $w !== '')
+                ->values()
+                ->all();
+
+            $this->assertNotEmpty($correctWords);
+            foreach ($correctWords as $word) {
+                $this->assertFalse(
+                    (bool) preg_match('/(?<!\p{L})' . preg_quote($word, '/') . '(?!\p{L})/ui', $promptText),
+                    "Test #{$testId} reveals target word '{$word}' on screen"
+                );
+            }
+
+            if ($testId === 380) {
+                $this->actingAs($user)->post(route('runExam', $exam->id), [
+                    'question_id' => $test->id,
+                    'exam_data_id' => $examData->id,
+                    'answer' => $correctWords,
+                ])->assertRedirect(route('testComplete', $exam->id));
+
+                $examData->refresh();
+                $this->assertSame('1.00', (string) $examData->points);
+            }
+        }
+    }
+
+    public function test_tts_text_backward_compatibility_and_admin_update(): void
+    {
+        $test320 = Test::findOrFail(320);
+        $this->assertSame((string) $test320->data['question']['text'], $test320->getQuestionTtsText());
+
+        $test375 = Test::findOrFail(375);
+        $this->assertSame((string) ($test375->data['question']['text'] ?? ''), $test375->getQuestionTtsText());
+
+        $admin = $this->createAdminUser();
+        $doctor = $this->createDoctorUser();
+
+        $this->actingAs($doctor)->get(route('doctor.preview-test', 375))
+            ->assertStatus(200)
+            ->assertSee('<audio', false);
+
+        $test380 = Test::findOrFail(380);
+        $this->actingAs($admin)->get(route('test.edit', 380))
+            ->assertStatus(200)
+            ->assertSee('name="data[question][tts_text]"', false)
+            ->assertSee('КАТЕР', false);
+
+        $data = $test380->data;
+        $data['question']['text'] = 'Экранная инструкция';
+        $data['question']['tts_text'] = 'Озвучка с секретным словом КИТ';
+
+        $this->actingAs($admin)->patch(route('test.update', 380), [
+            'name' => $test380->name,
+            'data' => $data,
+        ])->assertRedirect(route('test-group.show', $test380->group_id));
+
+        $test380->refresh();
+        $this->assertSame('Экранная инструкция', $test380->data['question']['text']);
+        $this->assertSame('Озвучка с секретным словом КИТ', $test380->data['question']['tts_text']);
+        $this->assertSame('Озвучка с секретным словом КИТ', $test380->getQuestionTtsText());
+
+        $data['question']['tts_text'] = '';
+        $this->actingAs($admin)->patch(route('test.update', 380), [
+            'name' => $test380->name,
+            'data' => $data,
+        ])->assertRedirect(route('test-group.show', $test380->group_id));
+
+        $test380->refresh();
+        $this->assertSame('Экранная инструкция', $test380->getQuestionTtsText());
+    }
+
+    public function test_fix_broken_tests_command_is_idempotent(): void
+    {
+        $exitCode = Artisan::call('tests:fix-broken', ['--dry-run' => true]);
+        $output = Artisan::output();
+
+        $this->assertSame(0, $exitCode);
+        $this->assertStringContainsString('Все однозначно исправимые ошибки уже устранены', $output);
     }
 }

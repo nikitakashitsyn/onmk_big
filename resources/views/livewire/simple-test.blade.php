@@ -50,6 +50,14 @@ use App\Models\Test
                 </div>
             </div>
 
+            <div class="col-md-10">
+                <div class="form-group">
+                    {{ Form::label('data[question][tts_text]', 'Текст для озвучки (TTS)') }}
+                    {{ Form::textarea('data[question][tts_text]', $model->data['question']['tts_text'] ?? null, ['rows'=>3,'class' => 'form-control']) }}
+                    <small class="form-text text-muted">Необязательно. Если заполнено, кнопка «Прослушать задание» озвучивает этот текст вместо «Текста задания».</small>
+                </div>
+            </div>
+
             {{ Form::label('name', 'Тип') }}
             {{ Form::select('data[question][type]',['text'=>'Текст','text_with_image'=>'Текст + изображение','video_with_text'=>'Текст + видео','audio_with_text'=>'Текст + аудио'] ,$model->data['question']['type'] ?? null, ['class' => 'form-control']) }}
 
