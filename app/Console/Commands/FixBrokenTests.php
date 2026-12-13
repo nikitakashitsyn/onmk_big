@@ -86,6 +86,7 @@ class FixBrokenTests extends Command
             $this->fixTest95SingleChoice($test, $data, $reasons);
             $this->fixMemoryMultipleChoice($test, $data, $reasons);
             $this->fixAuditoryMemoryTextLeak($test, $data, $reasons);
+            $this->fixTest384Typo($test, $data, $reasons);
             $this->fixTest79TomatoSynonyms($test, $data, $reasons);
             $this->fixTest401NullMark($test, $data, $reasons);
             $this->cleanupEmptyAndDuplicateAnswers($test, $data, $reasons);
@@ -345,6 +346,29 @@ class FixBrokenTests extends Command
         $reasons[] = 'слова слухового стимула перенесены из question.text в question.tts_text (кэш TTS сохранён)';
     }
 
+    private function fixTest384Typo(Test $test, array &$data, array &$reasons): void
+    {
+        if ((int) $test->id !== 384) {
+            return;
+        }
+
+        $changed = false;
+        foreach (['tts_text', 'text'] as $field) {
+            if (!isset($data['question'][$field]) || !is_string($data['question'][$field])) {
+                continue;
+            }
+            $updated = preg_replace('/(?<!\p{L})грая(?!\p{L})/u', 'грач', $data['question'][$field]);
+            if (is_string($updated) && $updated !== $data['question'][$field]) {
+                $data['question'][$field] = $updated;
+                $changed = true;
+            }
+        }
+
+        if ($changed) {
+            $reasons[] = 'исправлена опечатка "грая" -> "грач" в озвучке теста #384';
+        }
+    }
+
     private function fixTest79TomatoSynonyms(Test $test, array &$data, array &$reasons): void
     {
         if ((int) $test->id !== 79 || empty($data['answers']) || !is_array($data['answers'])) {
@@ -474,7 +498,6 @@ class FixBrokenTests extends Command
             '#236 (Гнозис слуховой_Кастаньеты)' => 'Изображение кастаньет прикреплено к 1 из 3 вариантов (сетка в шаблоне починена, но картинка подсказывает ответ).',
             '#371 (Память на образы_зрительные_5)' => 'Отсутствует сводная картинка стимула для 20-сек показа (5 картинок лежат в скрытых на это время ответах).',
             '#372 (Память на образы_зрительные_6)' => 'Пустые варианты ответа для типа choice; несовпадение таймера (5 сек при тексте "20 секунд").',
-            '#384 (Память_10 слов_набор 2)' => 'В озвучке (question.tts_text) опечатка "грая" вместо "грач" в вариантах ответа; оставлено без автоправки, чтобы не сбить готовый .ogg-файл.',
             '#385 (Гнозис слуховой_Волк)' => 'Тип audio_with_text, но аудиофайл отсутствует на диске.',
             '#394, #395 (Вставить слово_9, _10)' => 'В тексте вопроса 2 пропуска ("…"), а интерфейс TYPE_INPUT даёт 1 поле (максимум 0,5 балла).',
             '#416, #423, #424, #426, #427 (Эмоции)' => 'Балл правильного ответа указан как "0,1" вместо "1" (уточнить весовую шкалу).',

@@ -94,7 +94,36 @@ class Test extends Model
         return null;
     }
 
-    public function updateQuestionTts()
+    private function resolveCaBundlePath(): ?string
+    {
+        $configured = config('services.speechkit.ca_bundle');
+        if (is_string($configured) && $configured !== '' && is_file($configured)) {
+            return $configured;
+        }
+
+        $iniCa = trim((string) ini_get('curl.cainfo'));
+        $iniOpenSsl = trim((string) ini_get('openssl.cafile'));
+        if ($iniCa !== '' || $iniOpenSsl !== '') {
+            return null;
+        }
+
+        $candidates = [
+            getenv('SSL_CERT_FILE') ?: '',
+            '/etc/ssl/certs/ca-certificates.crt',
+            '/etc/pki/tls/certs/ca-bundle.crt',
+            'C:\\Program Files\\Git\\mingw64\\etc\\ssl\\certs\\ca-bundle.crt',
+        ];
+
+        foreach ($candidates as $candidate) {
+            if ($candidate !== '' && is_file($candidate)) {
+                return $candidate;
+            }
+        }
+
+        return null;
+    }
+
+    public function updateQuestionTts(bool $force = false)
     {
         $rawText = trim(strip_tags($this->getQuestionTtsText()));
         if ($rawText === '') {
@@ -103,7 +132,7 @@ class Test extends Model
 
         $path = $this->questionAudioPath();
 
-        if (!Storage::disk('public')->exists($path)) {
+        if ($force || !Storage::disk('public')->exists($path)) {
             $apiKey = config('services.speechkit.api_key');
             if (empty($apiKey)) {
                 return false;
@@ -125,7 +154,10 @@ class Test extends Model
             curl_setopt($ch, CURLOPT_FOLLOWLOCATION, TRUE);
             curl_setopt($ch, CURLOPT_HEADER, false);
             curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 5);
-            curl_setopt($ch, CURLOPT_TIMEOUT, 10);
+            curl_setopt($ch, CURLOPT_TIMEOUT, 15);
+            if ($caBundle = $this->resolveCaBundlePath()) {
+                curl_setopt($ch, CURLOPT_CAINFO, $caBundle);
+            }
             if ($post !== false) {
                 curl_setopt($ch, CURLOPT_POST, 1);
                 curl_setopt($ch, CURLOPT_POSTFIELDS, $post);
@@ -133,7 +165,7 @@ class Test extends Model
             curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
 
             $response = curl_exec($ch);
-            if (!curl_errno($ch) && curl_getinfo($ch, CURLINFO_HTTP_CODE) == 200 && $response !== false) {
+            if (!curl_errno($ch) && curl_getinfo($ch, CURLINFO_HTTP_CODE) == 200 && $response !== false && $response !== '') {
                 Storage::disk('public')->put($path, $response);
                 $result = true;
             }

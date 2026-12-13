@@ -6,6 +6,193 @@
     var INPUT_SELECTOR = '.test-answer-input';
     var AUDIO_BUTTON_SELECTOR = '.test-audio-btn[data-play-text]';
     var AUDIO_PLAYER_SELECTOR = '[data-test-audio-player]';
+    var currentSpeechButton = null;
+    var activeUtterance = null;
+
+    function normalizeTtsText(text) {
+        var raw = String(text || '').trim();
+        if (!raw) {
+            return '';
+        }
+
+        // Разделяем переводы строк паузами, чтобы слова диктовались отчётливо
+        var withPauses = raw.replace(/\r\n|\r|\n/g, function (_match, offset, full) {
+            var prev = offset > 0 ? full.charAt(offset - 1) : '';
+            if (prev === '.' || prev === '!' || prev === '?' || prev === ',' || prev === ';' || prev === ':') {
+                return ' ';
+            }
+            return '. ';
+        });
+
+        return withPauses.replace(/\s+/g, ' ').trim();
+    }
+
+    function applyButtonPlayingUi(button, isPlaying) {
+        if (!button) {
+            return;
+        }
+
+        var icon = button.querySelector('i');
+        if (icon) {
+            if (!icon.classList.contains('fa') && !icon.classList.contains('fas')) {
+                icon.classList.add('fa');
+            }
+            icon.classList.remove('fa-music');
+            icon.classList.toggle('fa-play', !isPlaying);
+            icon.classList.toggle('fa-pause', isPlaying);
+        }
+
+        button.classList.toggle('is-playing', isPlaying);
+        button.setAttribute('aria-pressed', isPlaying ? 'true' : 'false');
+
+        if (!button.hasAttribute('data-play-title')) {
+            button.setAttribute('data-play-title', button.getAttribute('title') || 'Воспроизвести');
+        }
+        button.setAttribute('title', isPlaying ? 'Пауза' : (button.getAttribute('data-play-title') || 'Воспроизвести'));
+
+        if (!button.hasAttribute('data-play-label') && button.hasAttribute('aria-label')) {
+            button.setAttribute('data-play-label', button.getAttribute('aria-label'));
+        }
+        if (button.hasAttribute('data-play-label')) {
+            button.setAttribute(
+                'aria-label',
+                isPlaying
+                    ? (button.getAttribute('data-pause-label') || 'Остановить воспроизведение')
+                    : button.getAttribute('data-play-label')
+            );
+        }
+
+        syncAudioButtonText(button);
+    }
+
+    function pickRussianVoice(synth, lang) {
+        if (!synth || typeof synth.getVoices !== 'function') {
+            return null;
+        }
+        var voices = synth.getVoices() || [];
+        var normalizedLang = String(lang || 'ru-RU').toLowerCase();
+        var fallbackVoice = null;
+
+        for (var i = 0; i < voices.length; i++) {
+            var v = voices[i];
+            var vLang = String((v && v.lang) || '').toLowerCase();
+            if (vLang === normalizedLang) {
+                return v;
+            }
+            if (!fallbackVoice && vLang.indexOf('ru') === 0) {
+                fallbackVoice = v;
+            }
+        }
+
+        return fallbackVoice;
+    }
+
+    var speechFallback = {
+        isSupported: function () {
+            return typeof window.speechSynthesis === 'object'
+                && window.speechSynthesis !== null
+                && typeof window.speechSynthesis.speak === 'function'
+                && typeof window.SpeechSynthesisUtterance === 'function';
+        },
+
+        isSpeaking: function (button) {
+            if (!this.isSupported()) {
+                return false;
+            }
+            var synth = window.speechSynthesis;
+            var active = Boolean(currentSpeechButton) && (synth.speaking || synth.pending);
+            return button ? (active && currentSpeechButton === button) : active;
+        },
+
+        stop: function (onStopCallback) {
+            var prevButton = currentSpeechButton;
+            currentSpeechButton = null;
+            activeUtterance = null;
+
+            if (this.isSupported()) {
+                try {
+                    window.speechSynthesis.cancel();
+                } catch (err) {
+                    // Ignore speechSynthesis cancel errors
+                }
+            }
+
+            if (prevButton) {
+                if (typeof onStopCallback === 'function') {
+                    onStopCallback(prevButton);
+                } else {
+                    applyButtonPlayingUi(prevButton, false);
+                }
+            }
+        },
+
+        speak: function (button, text, options) {
+            if (!this.isSupported()) {
+                return false;
+            }
+
+            var spokenText = normalizeTtsText(text);
+            if (!spokenText) {
+                return false;
+            }
+
+            var opts = options || {};
+            var synth = window.speechSynthesis;
+            var lang = opts.lang || (button && button.getAttribute('data-tts-lang')) || 'ru-RU';
+
+            pauseOtherDomMedia(null);
+            this.stop(opts.onStop);
+
+            var utterance = new window.SpeechSynthesisUtterance(spokenText);
+            utterance.lang = lang;
+            utterance.rate = 0.92;
+
+            var voice = pickRussianVoice(synth, lang);
+            if (voice) {
+                utterance.voice = voice;
+            }
+
+            currentSpeechButton = button || null;
+            activeUtterance = utterance;
+
+            var finalize = function () {
+                if (activeUtterance !== utterance) {
+                    return;
+                }
+                var finishedBtn = currentSpeechButton;
+                currentSpeechButton = null;
+                activeUtterance = null;
+                if (finishedBtn) {
+                    if (typeof opts.onStop === 'function') {
+                        opts.onStop(finishedBtn);
+                    } else {
+                        applyButtonPlayingUi(finishedBtn, false);
+                    }
+                }
+            };
+
+            utterance.onend = finalize;
+            utterance.onerror = finalize;
+
+            if (button) {
+                if (typeof opts.onStart === 'function') {
+                    opts.onStart(button);
+                } else {
+                    applyButtonPlayingUi(button, true);
+                }
+            }
+
+            try {
+                synth.speak(utterance);
+                return true;
+            } catch (err) {
+                finalize();
+                return false;
+            }
+        }
+    };
+
+    window.TestAudioSpeechFallback = speechFallback;
 
     function formatAudioTime(seconds) {
         if (typeof seconds !== 'number' || !isFinite(seconds) || seconds < 0) {
@@ -469,6 +656,32 @@
         initAudioButtons();
         initCustomAudioPlayers();
         initPreviewMode();
+
+        window.addEventListener('pagehide', function () {
+            speechFallback.stop();
+        });
+
+        document.addEventListener('click', function (event) {
+            if (window.TestAudioController && window.TestAudioController.__eventsBound) {
+                return;
+            }
+            var audioBtn = event.target && event.target.closest
+                ? event.target.closest('[data-audio-control], .js-audio-toggle, #playQuestion')
+                : null;
+            if (!audioBtn) {
+                return;
+            }
+            var fallbackText = (audioBtn.getAttribute('data-tts-text') || '').trim();
+            if (!fallbackText) {
+                return;
+            }
+            event.preventDefault();
+            if (speechFallback.isSpeaking(audioBtn)) {
+                speechFallback.stop();
+            } else {
+                speechFallback.speak(audioBtn, fallbackText);
+            }
+        });
 
         document.addEventListener('change', function (event) {
             var target = event.target;

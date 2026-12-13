@@ -91,7 +91,8 @@ use App\Models\Test;
 
 
             @php
-                $hasTtsSource = trim($model->getQuestionTtsText()) !== '';
+                $ttsRawText = trim(strip_tags($model->getQuestionTtsText()));
+                $hasTtsSource = $ttsRawText !== '';
                 $tts = $hasTtsSource ? $model->updateQuestionTts() : false;
                 $questionAudioPath = $hasTtsSource ? $model->getQuestionAudioUrl() : null;
                 $questionType = $model->data['question']['type'] ?? null;
@@ -109,11 +110,14 @@ use App\Models\Test;
                 <div class="test-question-header">
                     <h3 class="test-question-title">Задание</h3>
 
-                    @if($questionAudioPath)
+                    @if($hasTtsSource)
                         <a href="#"
                            class="btn js-audio-toggle test-audio-btn"
                            id="playQuestion"
-                           data-path="{{$questionAudioPath}}"
+                           data-path="{{ $questionAudioPath ?? '' }}"
+                           data-tts-text="{{ $ttsRawText }}"
+                           data-tts-lang="ru-RU"
+                           data-tts-source="{{ $questionAudioPath ? 'audio' : 'speech-synthesis' }}"
                            data-audio-control="true"
                            data-play-text="Прослушать задание"
                            data-pause-text="Остановить"
@@ -406,6 +410,45 @@ use App\Models\Test;
                 ).trim();
             },
 
+            _getTtsText: function (button) {
+                if (!button) {
+                    return '';
+                }
+                return (button.getAttribute('data-tts-text') || '').trim();
+            },
+
+            speakFallback: function (button) {
+                var self = this;
+                var ttsText = this._getTtsText(button);
+                if (!button || !ttsText || !window.TestAudioSpeechFallback) {
+                    return false;
+                }
+
+                this.stop();
+                this._resetAllButtons();
+
+                var started = window.TestAudioSpeechFallback.speak(button, ttsText, {
+                    lang: (button.getAttribute('data-tts-lang') || 'ru-RU').trim(),
+                    onStart: function (btn) {
+                        self.currentButton = btn;
+                        self._setButtonState(btn, true);
+                    },
+                    onStop: function (btn) {
+                        if (self.currentButton === btn) {
+                            self.currentButton = null;
+                        }
+                        self._setButtonState(btn, false);
+                    }
+                });
+
+                if (!started) {
+                    this.currentButton = null;
+                    this._setButtonState(button, false);
+                }
+
+                return started;
+            },
+
             _setButtonState: function (button, isPlaying) {
                 if (!button) {
                     return;
@@ -498,6 +541,10 @@ use App\Models\Test;
                     }
                 }
 
+                if (window.TestAudioSpeechFallback) {
+                    window.TestAudioSpeechFallback.stop(this._setButtonState.bind(this));
+                }
+
                 if (button) {
                     this._setButtonState(button, false);
                 }
@@ -515,20 +562,26 @@ use App\Models\Test;
                 this._hasTriggered = true;
                 this.lastTriggerTime = now;
 
-                var url = this._getAudioUrl(button);
-                if (!url) {
+                var isSpeechPlaying = window.TestAudioSpeechFallback
+                    && window.TestAudioSpeechFallback.isSpeaking(button);
+                var isSamePlayingButton =
+                    isSpeechPlaying || (
+                        this.currentButton === button &&
+                        this.currentAudio !== null &&
+                        !this.currentAudio.paused &&
+                        !this.currentAudio.ended
+                    );
+
+                if (isSamePlayingButton) {
                     this.stop();
                     return;
                 }
 
-                var isSamePlayingButton =
-                    this.currentButton === button &&
-                    this.currentAudio !== null &&
-                    !this.currentAudio.paused &&
-                    !this.currentAudio.ended;
-
-                if (isSamePlayingButton) {
-                    this.stop();
+                var url = this._getAudioUrl(button);
+                if (!url) {
+                    if (!this.speakFallback(button)) {
+                        this.stop();
+                    }
                     return;
                 }
 
@@ -543,13 +596,26 @@ use App\Models\Test;
                 this._pauseOtherDomMedia(null);
 
                 if (!url) {
+                    this.speakFallback(button);
                     return;
                 }
 
                 var audio = new Audio(url);
+                var fallbackTriggered = false;
                 this.currentAudio = audio;
                 this.currentButton = button;
                 this.currentUrl = url;
+
+                var tryFallback = function () {
+                    if (fallbackTriggered) {
+                        return false;
+                    }
+                    fallbackTriggered = true;
+                    if (self._getTtsText(button)) {
+                        return self.speakFallback(button);
+                    }
+                    return false;
+                };
 
                 var onEnded = function () {
                     if (self.currentAudio === audio) {
@@ -566,6 +632,7 @@ use App\Models\Test;
                 var onError = function () {
                     if (self.currentAudio === audio) {
                         self.stop();
+                        tryFallback();
                     }
                 };
 
@@ -587,10 +654,13 @@ use App\Models\Test;
                         playPromise.catch(function (err) {
                             if (self.currentAudio === audio) {
                                 self.stop();
+                                if (err && err.name !== 'AbortError' && err.name !== 'NotAllowedError') {
+                                    tryFallback();
+                                }
                             }
                             if (err && err.name !== 'AbortError' && err.name !== 'NotAllowedError') {
                                 if (window.console && typeof window.console.warn === 'function') {
-                                    window.console.warn('Audio playback error:', err);
+                                    window.console.warn('Audio playback fallback after error:', err);
                                 }
                             }
                         });
@@ -598,6 +668,7 @@ use App\Models\Test;
                 } catch (err) {
                     if (this.currentAudio === audio) {
                         this.stop();
+                        tryFallback();
                     }
                 }
             }

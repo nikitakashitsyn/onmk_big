@@ -290,8 +290,6 @@ class TestAuditFixesTest extends TestCase
             374, 384, 397, 398, 399, 400, 401, 402, 403, 420, 425, 428, 430,
         ];
 
-        $cachedTtsIds = [297, 300, 302, 304, 306, 373, 374, 379, 380, 381, 382, 384, 399, 428];
-
         $shortInstruction = 'Послушайте слова. Запомните их и найдите затем в списке.';
         $tenWordsInstruction = 'Сейчас прозвучат 10 слов. Послушайте внимательно. После сигнала слова, которые запомнили, найдите в списке и отметьте в любом порядке.';
 
@@ -307,6 +305,11 @@ class TestAuditFixesTest extends TestCase
             $this->assertStringStartsWith($expectedInstruction, $ttsText, "Test #{$test->id} lost instruction in question.tts_text");
             $this->assertSame($ttsText, $test->getQuestionTtsText());
 
+            if ((int) $test->id === 384) {
+                $this->assertStringContainsString('грач', $ttsText);
+                $this->assertStringNotContainsString('грая', $ttsText);
+            }
+
             $spokenWordsTail = trim(mb_substr($ttsText, mb_strlen($expectedInstruction, 'UTF-8'), null, 'UTF-8'));
             $this->assertNotSame('', $spokenWordsTail, "Test #{$test->id} tts_text has no words after instruction");
 
@@ -320,14 +323,16 @@ class TestAuditFixesTest extends TestCase
                 }
             }
             $this->assertGreaterThan(0, $matchedCorrectWords, "Test #{$test->id} has no target words in tts_text tail");
-        }
 
-        foreach ($cachedTtsIds as $id) {
-            $test = Test::findOrFail($id);
             $audioPath = $test->questionAudioPath();
             $this->assertTrue(
                 Storage::disk('public')->exists($audioPath),
-                "Cached TTS .ogg missing for Test #{$id} at {$audioPath}"
+                "TTS .ogg missing for Test #{$test->id} at {$audioPath}"
+            );
+            $this->assertGreaterThan(
+                1000,
+                Storage::disk('public')->size($audioPath),
+                "TTS .ogg looks empty/corrupt for Test #{$test->id} at {$audioPath}"
             );
             $this->assertSame('/storage/' . $audioPath, $test->getQuestionAudioUrl());
         }
@@ -335,9 +340,15 @@ class TestAuditFixesTest extends TestCase
 
     public function test_auditory_memory_views_hide_words_and_render_tts_audio(): void
     {
+        $auditoryTestIds = [
+            297, 298, 299, 300, 301, 302, 303, 304, 305, 306,
+            373, 376, 377, 378, 379, 380, 381, 382, 383,
+            374, 384, 397, 398, 399, 400, 401, 402, 403, 420, 425, 428, 430,
+        ];
+
         $user = $this->createPatientUser();
 
-        foreach ([297, 380, 374, 428] as $testId) {
+        foreach ($auditoryTestIds as $testId) {
             [$exam, $examData, $test] = $this->createExamWithTest($user, $testId);
 
             $response = $this->actingAs($user)->get(route('runExam', $exam->id));
@@ -345,9 +356,11 @@ class TestAuditFixesTest extends TestCase
 
             $html = $response->getContent();
             $expectedAudioUrl = $test->getQuestionAudioUrl();
-            $this->assertNotNull($expectedAudioUrl);
+            $this->assertNotNull($expectedAudioUrl, "Expected existing .ogg URL for Test #{$testId}");
             $response->assertSee('id="playQuestion"', false);
             $response->assertSee('data-path="' . $expectedAudioUrl . '"', false);
+            $response->assertSee('data-tts-source="audio"', false);
+            $response->assertSee('data-tts-lang="ru-RU"', false);
 
             $this->assertSame(1, preg_match('/<div class="test-question-prompt">\s*<p>(.*?)<\/p>\s*<\/div>/su', $html, $promptMatches));
             $promptText = trim(html_entity_decode(strip_tags($promptMatches[1]), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
@@ -370,7 +383,7 @@ class TestAuditFixesTest extends TestCase
                 );
             }
 
-            if ($testId === 380) {
+            if (in_array($testId, [378, 380], true)) {
                 $this->actingAs($user)->post(route('runExam', $exam->id), [
                     'question_id' => $test->id,
                     'exam_data_id' => $examData->id,
@@ -426,6 +439,57 @@ class TestAuditFixesTest extends TestCase
 
         $test380->refresh();
         $this->assertSame('Экранная инструкция', $test380->getQuestionTtsText());
+    }
+
+    public function test_play_question_button_renders_with_speech_synthesis_fallback_when_ogg_is_missing(): void
+    {
+        config(['services.speechkit.api_key' => null]);
+
+        $user = $this->createPatientUser();
+
+        $fallbackTest = new Test([
+            'name' => 'Тест fallback TTS без ogg',
+            'group_id' => 29,
+            'type' => Test::TYPE_CHOICE,
+            'data' => [
+                'question' => [
+                    'type' => 'text',
+                    'text' => 'Запомните слова.',
+                    'tts_text' => "Запомните слова.\r\nКИТ\r\nМОСТ\r\nРЕКА",
+                    'multiple' => '1',
+                ],
+                'answers' => [
+                    ['mark' => '1', 'text' => 'КИТ'],
+                    ['mark' => '1', 'text' => 'МОСТ'],
+                    ['mark' => '1', 'text' => 'РЕКА'],
+                    ['mark' => '0', 'text' => 'СТОЛ'],
+                ],
+            ],
+        ]);
+        $fallbackTest->created_by = $user->id;
+        $fallbackTest->save();
+
+        $this->assertNull($fallbackTest->getQuestionAudioUrl());
+
+        [$exam] = $this->createExamWithTest($user, $fallbackTest->id);
+
+        $response = $this->actingAs($user)->get(route('runExam', $exam->id));
+        $response->assertStatus(200);
+
+        $html = $response->getContent();
+        $response->assertSee('id="playQuestion"', false);
+        $response->assertSee('data-path=""', false);
+        $response->assertSee('data-tts-source="speech-synthesis"', false);
+        $response->assertSee('data-tts-lang="ru-RU"', false);
+        $response->assertSee('data-tts-text="Запомните слова.', false);
+        $response->assertSee('TestAudioSpeechFallback', false);
+
+        $this->assertSame(1, preg_match('/<div class="test-question-prompt">\s*<p>(.*?)<\/p>\s*<\/div>/su', $html, $promptMatches));
+        $promptText = trim(html_entity_decode(strip_tags($promptMatches[1]), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+        $this->assertSame('Запомните слова.', $promptText);
+        $this->assertStringNotContainsString('КИТ', $promptText);
+        $this->assertStringNotContainsString('МОСТ', $promptText);
+        $this->assertStringNotContainsString('РЕКА', $promptText);
     }
 
     public function test_fix_broken_tests_command_is_idempotent(): void

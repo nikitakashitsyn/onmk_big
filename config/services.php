@@ -32,6 +32,7 @@ return [
 
     'speechkit' => [
         'api_key' => env('SPEECHKIT_API_KEY'),
+        'ca_bundle' => env('SPEECHKIT_CA_BUNDLE'),
     ],
 
 ];
