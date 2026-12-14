@@ -81,12 +81,12 @@ class AuthLoginTest extends TestCase
 
         Auth::logout();
 
-        // 3. Вход пациента по его email (совпадающему с login админа), с его собственным паролем
+        // 3. Вход пациента по его email (совпадающему с login админа), с его собственным паролем (анкета ещё не заполнена -> на анкету)
         $resPatient = $this->post('/login', [
             'login' => 'MSUCKO_CASE@GMAIL.COM',
             'password' => 'PatientPass!7',
         ]);
-        $resPatient->assertRedirect(route('home'));
+        $resPatient->assertRedirect(route('welcome'));
         $this->assertAuthenticatedAs($patient);
     }
 
@@ -98,6 +98,7 @@ class AuthLoginTest extends TestCase
             'email' => null,
             'password' => Hash::make('DigitPass123'),
             'roles' => [User::ROLE_USER],
+            'jsonData' => ['results' => [1, 1, 1, 1, 1, 1]],
         ]);
 
         $this->post('/login', [

@@ -150,6 +150,10 @@ class WelcomeController extends Controller
         $user = Auth::user();
         $jsonData = is_array($user->jsonData) ? $user->jsonData : [];
         $jsonData['results'] = $result;
+        $jsonData['questionnaire_completed'] = true;
+        if (empty($jsonData['questionnaire_completed_at'])) {
+            $jsonData['questionnaire_completed_at'] = now()->toIso8601String();
+        }
         $user->jsonData = $jsonData;
         $user->save();
 

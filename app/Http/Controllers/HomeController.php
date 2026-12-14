@@ -45,6 +45,10 @@ class HomeController extends Controller
             }
         }
 
+        if ($user && $user->needsQuestionnaireRedirect()) {
+            return redirect()->route('welcome');
+        }
+
         $doctorAssignments = Auth::check()
             ? PatientAssignment::query()
                 ->forPatient(Auth::id())
@@ -72,6 +76,11 @@ class HomeController extends Controller
 
     public function run(Request $request, $testPackId)
     {
+        $user = Auth::user();
+        if ($user && $user->needsQuestionnaireRedirect()) {
+            return redirect()->route('welcome');
+        }
+
         $exam = new Exam();
         $exam->user_id = Auth::id();
         $exam->test_pack_id = $testPackId;

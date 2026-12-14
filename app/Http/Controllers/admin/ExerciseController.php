@@ -133,6 +133,11 @@ class ExerciseController extends Controller
 
     public function run(Exercise $exercise)
     {
+        $user = Auth::user();
+        if ($user && $user->needsQuestionnaireRedirect()) {
+            return redirect()->route('welcome');
+        }
+
         $userChoises = [];
         if (!empty(Auth::user()->jsonData['results']) && is_iterable(Auth::user()->jsonData['results'])) {
             foreach (Auth::user()->jsonData['results'] as $key => $choice) {

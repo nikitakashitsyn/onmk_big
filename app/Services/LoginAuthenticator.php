@@ -86,17 +86,33 @@ class LoginAuthenticator
     }
 
     /**
+     * Вернуть целевой URL по умолчанию для роли и статуса анкеты пользователя.
+     */
+    public function homeUrlForUser(?User $user): string
+    {
+        if ($user && $user->hasRole(User::ROLE_ADMIN)) {
+            return route('admin');
+        }
+        if ($user && $user->hasRole(User::ROLE_DOC)) {
+            return route('patients_list');
+        }
+        if ($user && $user->needsQuestionnaireRedirect()) {
+            return route('welcome');
+        }
+
+        return RouteServiceProvider::HOME;
+    }
+
+    /**
      * Вернуть ролевой редирект после успешной аутентификации.
      */
     public function redirectForUser(?User $user): RedirectResponse
     {
-        if ($user && $user->hasRole(User::ROLE_ADMIN)) {
-            return redirect()->intended(route('admin'));
-        }
-        if ($user && $user->hasRole(User::ROLE_DOC)) {
-            return redirect()->intended(route('patients_list'));
+        if ($user && $user->needsQuestionnaireRedirect()) {
+            // Пациента с незаполненной анкетой всегда ведём на «Анкету», не на url.intended тренажёра.
+            return redirect()->route('welcome');
         }
 
-        return redirect()->intended(RouteServiceProvider::HOME);
+        return redirect()->intended($this->homeUrlForUser($user));
     }
 }

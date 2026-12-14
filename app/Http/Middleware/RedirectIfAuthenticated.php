@@ -2,7 +2,9 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\User;
 use App\Providers\RouteServiceProvider;
+use App\Services\LoginAuthenticator;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -23,6 +25,11 @@ class RedirectIfAuthenticated
 
         foreach ($guards as $guard) {
             if (Auth::guard($guard)->check()) {
+                $user = Auth::guard($guard)->user();
+                if ($user instanceof User) {
+                    return redirect()->to(app(LoginAuthenticator::class)->homeUrlForUser($user));
+                }
+
                 return redirect(RouteServiceProvider::HOME);
             }
         }

@@ -101,12 +101,54 @@ class User extends Authenticatable
      */
     public function hasRole(...$roles)
     {
+        if (!is_array($this->roles)) {
+            return false;
+        }
+
         foreach ($roles as $role) {
             if (in_array($role, $this->roles)) {
                 return true;
             }
         }
         return false;
+    }
+
+    /**
+     * Проверить, является ли пользователь пациентом (без ролей врача/администратора).
+     */
+    public function isPatient(): bool
+    {
+        return $this->hasRole(self::ROLE_USER)
+            && !$this->hasRole(self::ROLE_ADMIN, self::ROLE_DOC);
+    }
+
+    /**
+     * Проверить, завершил ли пользователь первичную анкету (с обратной совместимостью по legacy-данным).
+     */
+    public function hasCompletedQuestionnaire(): bool
+    {
+        $jsonData = is_array($this->jsonData) ? $this->jsonData : [];
+
+        if (array_key_exists('questionnaire_completed', $jsonData)) {
+            return (bool) $jsonData['questionnaire_completed'];
+        }
+
+        if (!empty($jsonData['questionnaire_completed_at'])) {
+            return true;
+        }
+
+        // Совместимость с существующими пациентами, заполнившими анкету до введения явного флага.
+        $results = $jsonData['results'] ?? null;
+
+        return is_array($results) && count($results) > 0;
+    }
+
+    /**
+     * Нужно ли перенаправлять пользователя на страницу «Анкета» при входе и открытии тренажёра.
+     */
+    public function needsQuestionnaireRedirect(): bool
+    {
+        return $this->isPatient() && !$this->hasCompletedQuestionnaire();
     }
 
     protected static function booted()
